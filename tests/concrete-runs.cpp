@@ -104,3 +104,45 @@ TEST_CASE("Can Run Types with Concrete Config")
         Tester<sst::effects::rotaryspeaker::RotarySpeaker<sfx::core::ConcreteConfig>>::TestFX();
     }
 }
+TEST_CASE("Delay with a longer line, and its wet signal")
+{
+    using cfg = sfx::core::ConcreteConfig;
+
+    SECTION("A 2^20 line runs") { Tester<sfx::delay::Delay<cfg, 20>>::TestFX(); }
+
+    SECTION("The wet signal is the fully wet output, and is there at any mix")
+    {
+        using FX = sfx::delay::Delay<cfg>;
+        auto run = [](float mix, std::vector<float> &out, std::vector<float> &wet) {
+            auto gs = cfg::GlobalStorage(48000);
+            auto es = cfg::EffectStorage();
+            auto fx = std::make_unique<FX>(&gs, &es, nullptr);
+            for (int i = 0; i < FX::numParams; ++i)
+                fx->paramStorage[i] = fx->paramAt(i).defaultVal;
+            fx->paramStorage[FX::dly_mix] = mix;
+            fx->initialize();
+
+            float L alignas(16)[cfg::blockSize], R alignas(16)[cfg::blockSize];
+            for (int b = 0; b < 2000; ++b)
+            {
+                for (int s = 0; s < cfg::blockSize; ++s)
+                    L[s] = R[s] = 0.5f * std::sin(0.01f * (b * cfg::blockSize + s));
+                fx->processBlock(L, R);
+                out.insert(out.end(), L, L + cfg::blockSize);
+                wet.insert(wet.end(), fx->wetL, fx->wetL + cfg::blockSize);
+            }
+        };
+        std::vector<float> dryOut, dryWet, fullOut, fullWet;
+        run(0.f, dryOut, dryWet);
+        run(1.f, fullOut, fullWet);
+
+        float level{0};
+        for (auto i = dryOut.size() / 2; i < dryOut.size(); ++i)
+        {
+            REQUIRE(fullOut[i] == Approx(fullWet[i]).margin(1e-6));
+            REQUIRE(dryWet[i] == Approx(fullWet[i]).margin(1e-6));
+            level = std::max(level, std::fabs(dryWet[i]));
+        }
+        REQUIRE(level > 0.1f);
+    }
+}
