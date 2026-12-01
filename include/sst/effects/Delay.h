@@ -42,7 +42,8 @@ namespace sst::effects::delay
 namespace sdsp = sst::basic_blocks::dsp;
 namespace mech = sst::basic_blocks::mechanics;
 
-template <typename FXConfig> struct Delay : core::EffectTemplateBase<FXConfig>
+template <typename FXConfig, int maxDelayLengthLog2 = 18>
+struct Delay : core::EffectTemplateBase<FXConfig>
 {
     enum delay_params
     {
@@ -419,9 +420,8 @@ template <typename FXConfig> struct Delay : core::EffectTemplateBase<FXConfig>
      */
     sst::basic_blocks::tables::SurgeSincTableProvider sincTable;
 
-    // TODO - we've wanted a sample rate adjustable max for a while.
-    // Still don't have it here.
-    static constexpr int max_delay_length{1 << 18};
+    // the line length is a template argument; it is still not adjustable with the sample rate
+    static constexpr int max_delay_length{1 << maxDelayLengthLog2};
     typename core::EffectTemplateBase<FXConfig>::lipol_ps_blocksz feedback, crossfeed, aligpan, pan,
         mix, widthS, widthM;
     float buffer alignas(
@@ -451,6 +451,9 @@ template <typename FXConfig> struct Delay : core::EffectTemplateBase<FXConfig>
     bool LFOdirection, FBsign;
     // int ringout_time;
   public:
+    // the last block's wet signal, after width and before the mix
+    float wetL alignas(16)[FXConfig::blockSize]{}, wetR alignas(16)[FXConfig::blockSize]{};
+
     static constexpr int16_t streamingVersion{1};
     static void remapParametersForStreamingVersion(int16_t streamedFrom, float *const param)
     {
@@ -460,10 +463,13 @@ template <typename FXConfig> struct Delay : core::EffectTemplateBase<FXConfig>
     }
 };
 
-template <typename FXConfig> inline void Delay<FXConfig>::initialize()
+template <typename FXConfig, int maxDelayLengthLog2>
+inline void Delay<FXConfig, maxDelayLengthLog2>::initialize()
 {
     memset(buffer[0], 0, (max_delay_length + this->sincTable.FIRipol_N) * sizeof(float));
     memset(buffer[1], 0, (max_delay_length + this->sincTable.FIRipol_N) * sizeof(float));
+    memset(wetL, 0, sizeof(wetL));
+    memset(wetR, 0, sizeof(wetR));
     wpos = 0;
     lfophase = 0.0;
     // ringout_time = 100000;
@@ -479,7 +485,8 @@ template <typename FXConfig> inline void Delay<FXConfig>::initialize()
     inithadtempo = (this->temposyncInitialized());
 }
 
-template <typename FXConfig> inline void Delay<FXConfig>::setvars(bool init)
+template <typename FXConfig, int maxDelayLengthLog2>
+inline void Delay<FXConfig, maxDelayLengthLog2>::setvars(bool init)
 {
     if (!inithadtempo && this->temposyncInitialized())
     {
@@ -626,15 +633,16 @@ template <typename FXConfig> inline void Delay<FXConfig>::setvars(bool init)
     }
 }
 
-template <typename FXConfig> inline void Delay<FXConfig>::processBlock(float *dataL, float *dataR)
+template <typename FXConfig, int maxDelayLengthLog2>
+inline void Delay<FXConfig, maxDelayLengthLog2>::processBlock(float *dataL, float *dataR)
 
 {
     setvars(false);
 
     int k;
-    float tbufferL alignas(16)[FXConfig::blockSize],
-        wbL alignas(16)[FXConfig::blockSize]; // wb = write-buffer
-    float tbufferR alignas(16)[FXConfig::blockSize], wbR alignas(16)[FXConfig::blockSize];
+    float *tbufferL = wetL, *tbufferR = wetR;
+    float wbL alignas(16)[FXConfig::blockSize]; // wb = write-buffer
+    float wbR alignas(16)[FXConfig::blockSize];
 
     readChannel<0>(lineModeL, tbufferL);
     readChannel<1>(lineModeR, tbufferR);
