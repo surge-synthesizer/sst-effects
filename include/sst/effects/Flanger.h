@@ -22,6 +22,7 @@
 
 #include <cstring>
 #include "EffectCore.h"
+#include "TailEstimate.h"
 #include "sst/basic-blocks/params/ParamMetadata.h"
 #include "sst/basic-blocks/dsp/Lag.h"
 #include "sst/basic-blocks/dsp/BlockInterpolators.h"
@@ -453,10 +454,6 @@ inline void Flanger<FXConfig>::processBlock(float *__restrict dataL, float *__re
     }
 
     float fbv = this->floatValue(fl_feedback);
-    if (fbv > 0)
-        ringout_value = this->sampleRate() * 32.0;
-    else
-        ringout_value = 1024;
 
     if (mwave == flw_saw || mwave == flw_snh)
     {
@@ -517,6 +514,39 @@ inline void Flanger<FXConfig>::processBlock(float *__restrict dataL, float *__re
             if (li < 4)
                 vweights[c][li] = fi;
         }
+    }
+
+    {
+        /*
+         * One trip round the feedback loop is at most the longest comb tap, which sits at
+         * the lowest pitch the base is at or gliding to. The feedback softclip has a slope
+         * of 1.5 at zero and the damping high pass never boosts, so the loop gain is at most
+         * 1.5 * feedback times the summed comb weights. The arp modes crossfade two combs
+         * at equal power, which sums to at most sqrt(2). With feedback on, the damping one
+         * pole in the loop also holds the tail, for up to two of its own decays.
+         */
+        auto lowestPitch =
+            std::min(v0, this->floatValue(fl_voice_basepitch)) +
+            std::min(0.f, this->floatValue(fl_voice_spacing) * (COMBS_PER_CHANNEL - 1));
+        auto longestTap = std::min(this->sampleRate() * oneoverFreq0 *
+                                           this->noteToPitchInv(lowestPitch) * (1.0 + depth_val) +
+                                       1.0,
+                                   (double)InterpDelay::DELAY_SIZE);
+
+        auto weightSum = std::clamp(this->floatValue(fl_voices), 1.f, COMBS_PER_CHANNEL * 1.f);
+        if (mode == flm_arp_mix || mode == flm_arp_solo)
+            weightSum = std::sqrt(2.f);
+
+        auto loopGain = 1.5 * std::max(0.f, feedbackScale * fbv) * weightSum;
+        auto t = tail::serial(tail::feedbackLoop(longestTap / this->sampleRate(), loopGain),
+                              tail::shortFixed());
+        if (loopGain > 0)
+        {
+            auto df = std::clamp(0.4f * this->floatValue(fl_damping), 0.01f, 0.99f);
+            auto damping = tail::resonance(df * this->sampleRate() / (2 * M_PI), 0.5);
+            t = tail::serial(t, (1 + std::min(loopGain, 1.0)) * damping);
+        }
+        ringout_value = tail::toBlocks(t, this->sampleRate(), FXConfig::blockSize);
     }
 
     for (int b = 0; b < FXConfig::blockSize; ++b)

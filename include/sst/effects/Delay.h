@@ -26,6 +26,7 @@
 #include <utility>
 
 #include "EffectCore.h"
+#include "TailEstimate.h"
 #include "sst/basic-blocks/params/ParamMetadata.h"
 
 #include "sst/basic-blocks/dsp/Lag.h"
@@ -106,7 +107,7 @@ struct Delay : core::EffectTemplateBase<FXConfig>
     }
 
     void suspendProcessing() { initialize(); }
-    int getRingoutDecay() const { return -1; }
+    int getRingoutDecay() const { return ringout_time; }
     float silentSamplesLastCheck{-100000.f};
     size_t silentSamplesVal{0};
     size_t silentSamplesLength()
@@ -449,7 +450,8 @@ struct Delay : core::EffectTemplateBase<FXConfig>
     double lfophase;
     float LFOval;
     bool LFOdirection, FBsign;
-    // int ringout_time;
+    int ringout_time{-1};
+
   public:
     // the last block's wet signal, after width and before the mix
     float wetL alignas(16)[FXConfig::blockSize]{}, wetR alignas(16)[FXConfig::blockSize]{};
@@ -472,7 +474,6 @@ inline void Delay<FXConfig, maxDelayLengthLog2>::initialize()
     memset(wetR, 0, sizeof(wetR));
     wpos = 0;
     lfophase = 0.0;
-    // ringout_time = 100000;
     envf = 0.f;
     LFOval = 0.f;
     LFOdirection = true;
@@ -615,6 +616,33 @@ inline void Delay<FXConfig, maxDelayLengthLog2>::setvars(bool init)
 
     lp.coeff_LP2B(lp.calc_omega(this->floatValue(dly_highcut) / 12.0), 0.707);
     hp.coeff_HP(hp.calc_omega(this->floatValue(dly_lowcut) / 12.0), 0.707);
+
+    {
+        /*
+         * One trip round the line is the longer tap, which the line length caps, plus the
+         * most the LFO can add (a leaky sum of lfo_increment, so lfo_increment / (1 - ca))
+         * plus the group delay of the feedback filters. The clippers have unit slope and the
+         * filters do not boost, so the loop gain is at most feedback plus crossfeed. The
+         * filters then ring once more on the way out.
+         */
+        auto loopSamples = std::min(std::max(baseL, baseR) + std::fabs(lfo_increment) / (1.f - ca),
+                                    (double)max_delay_length);
+        auto loopSeconds = loopSamples / this->sampleRate();
+        auto filterRing = tail::shortFixed();
+
+        auto addFilter = [&](int idx) {
+            if (this->isDeactivated(idx))
+                return;
+            auto f = 440.0 * this->noteToPitchIgnoringTuning(this->floatValue(idx));
+            loopSeconds += std::sqrt(2.0) / (2.0 * M_PI * f);
+            filterRing = tail::serial(filterRing, tail::resonance(f, 0.707));
+        };
+        addFilter(dly_highcut);
+        addFilter(dly_lowcut);
+
+        auto t = tail::serial(tail::feedbackLoop(loopSeconds, fb + cf), filterRing);
+        ringout_time = tail::toBlocks(t, this->sampleRate(), FXConfig::blockSize);
+    }
 
     if (init)
     {

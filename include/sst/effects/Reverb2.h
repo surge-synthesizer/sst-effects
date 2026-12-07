@@ -22,6 +22,7 @@
 
 #include <cstring>
 #include "EffectCore.h"
+#include "TailEstimate.h"
 #include "sst/basic-blocks/params/ParamMetadata.h"
 #include "sst/basic-blocks/dsp/Lag.h"
 #include "sst/basic-blocks/dsp/BlockInterpolators.h"
@@ -136,7 +137,11 @@ template <typename FXConfig> struct Reverb2 : core::EffectTemplateBase<FXConfig>
     Reverb2(typename FXConfig::GlobalStorage *s, typename FXConfig::EffectStorage *e,
             typename FXConfig::ValueStorage *p);
 
-    void initialize() { setvars(true); }
+    void initialize()
+    {
+        setvars(true);
+        update_rtime();
+    }
     void processBlock(float *__restrict L, float *__restrict R);
 
     void suspendProcessing() { initialize(); }
@@ -205,7 +210,7 @@ template <typename FXConfig> struct Reverb2 : core::EffectTemplateBase<FXConfig>
     void setvars(bool);
     void calc_size(float);
 
-    int ringout_time;
+    int ringout_time{-1};
     allpass _input_allpass[NUM_INPUT_ALLPASSES];
     allpass _allpass[NUM_BLOCKS][NUM_ALLPASSES_PER_BLOCK];
     onepole_filter _hf_damper[NUM_BLOCKS];
@@ -226,7 +231,6 @@ template <typename FXConfig> struct Reverb2 : core::EffectTemplateBase<FXConfig>
 
     using quadr_osc = sst::basic_blocks::dsp::SurgeQuadrOsc<float>;
     quadr_osc _lfo;
-    float last_decay_time = -1.0;
 
     sdsp::lipol_sse<FXConfig::blockSize, false> widthS, widthM, mix;
 
@@ -336,13 +340,35 @@ float Reverb2<FXConfig>::onepole_filter::process_highpass(float x, float c0)
 
 template <typename FXConfig> void Reverb2<FXConfig>::update_rtime()
 {
-    auto ts = this->temposyncRatio(rev2_predelay);
-    // * 2.f is to get the dB120 time
-    auto pdlyt = std::max(0.1f, powf(2.f, this->floatValue(rev2_predelay)) * ts) * 2.f;
-    auto dcyt = std::max(1.0f, powf(2.f, this->floatValue(rev2_decay_time))) * 2.f;
-    float t = (this->sampleRate() * (dcyt + pdlyt)) / FXConfig::blockSize;
+    /*
+     * The tank is one loop of four blocks, each two allpasses, a damper and a delay. The
+     * decay multiply is set from the 550.8 ms of plain delay, but the allpasses put another
+     * 366.5 ms in the loop and the modulation up to 5 ms more per block, so the real decay
+     * is slower by that ratio. Each tank allpass also rings on its own at the buildup gain,
+     * and whichever is slower sets the tail. Ahead of the tank sit the predelay and the
+     * four diffusion allpasses.
+     */
+    auto sr = this->sampleRate();
+    auto scale = powf(2.f, this->floatValue(rev2_room_size));
 
-    ringout_time = (int)t;
+    auto predelay = std::clamp(sr * pow(2.f, this->floatValue(rev2_predelay)) *
+                                   this->temposyncRatioInv(rev2_predelay),
+                               1.0, (double)PREDELAY_BUFFER_SIZE_LIMIT - 1) /
+                    sr;
+
+    auto diffusion = 0.7f * this->floatValue(rev2_diffusion);
+    auto diffusers = 0.0;
+    for (auto ms : {4.76, 6.81, 10.13, 16.72})
+        diffusers = tail::serial(diffusers, tail::feedbackLoop(ms * 0.001 * scale, diffusion));
+
+    auto delays = 0.5508 * scale;
+    auto loop = delays + 0.3665 * scale + 4 * std::fabs(this->floatValue(rev2_modulation)) * 0.005;
+    auto rt60 = powf(2.f, this->floatValue(rev2_decay_time)) * loop / delays;
+    auto ringing = tail::feedbackLoop(0.0605 * scale, 0.7f * this->floatValue(rev2_buildup));
+    auto tank = tail::serial(loop, tail::parallel(tail::fromRT60(rt60), ringing));
+
+    auto t = tail::serial(tail::serial(predelay, diffusers), tank);
+    ringout_time = tail::toBlocks(t, sr, FXConfig::blockSize);
 }
 
 template <typename FXConfig> void Reverb2<FXConfig>::calc_size(float scale)
@@ -401,10 +427,7 @@ template <typename FXConfig> void Reverb2<FXConfig>::processBlock(float *dataL, 
     float scale = powf(2.f, 1.f * this->floatValue(rev2_room_size));
     calc_size(scale);
 
-    if (fabs(this->floatValue(rev2_decay_time) - last_decay_time) > 0.001f)
-        update_rtime();
-
-    last_decay_time = this->floatValue(rev2_decay_time);
+    update_rtime();
 
     float wetL alignas(16)[FXConfig::blockSize], wetR alignas(16)[FXConfig::blockSize];
 
