@@ -22,6 +22,7 @@
 
 #include <cstring>
 #include "EffectCore.h"
+#include "TailEstimate.h"
 #include "sst/basic-blocks/params/ParamMetadata.h"
 #include "sst/basic-blocks/dsp/Lag.h"
 #include "sst/basic-blocks/dsp/BlockInterpolators.h"
@@ -205,6 +206,9 @@ template <typename FXConfig> struct Flanger : core::EffectTemplateBase<FXConfig>
     float sin_lfo_table[LFO_TABLE_SIZE];
     float saw_lfo_table[LFO_TABLE_SIZE]; // don't make it analytic since I want to smooth the edges
   public:
+    // what the ringout estimate was last made from
+    tail::InputCache<6> ringoutInputs;
+
     static constexpr int16_t streamingVersion{1};
     static void remapParametersForStreamingVersion(int16_t streamedFrom, float *const param)
     {
@@ -216,6 +220,7 @@ template <typename FXConfig> struct Flanger : core::EffectTemplateBase<FXConfig>
 
 template <typename FXConfig> inline void Flanger<FXConfig>::initialize()
 {
+    ringoutInputs.invalidate();
     for (int c = 0; c < 2; ++c)
         for (int i = 0; i < COMBS_PER_CHANNEL; ++i)
         {
@@ -453,10 +458,6 @@ inline void Flanger<FXConfig>::processBlock(float *__restrict dataL, float *__re
     }
 
     float fbv = this->floatValue(fl_feedback);
-    if (fbv > 0)
-        ringout_value = this->sampleRate() * 32.0;
-    else
-        ringout_value = 1024;
 
     if (mwave == flw_saw || mwave == flw_snh)
     {
@@ -516,6 +517,51 @@ inline void Flanger<FXConfig>::processBlock(float *__restrict dataL, float *__re
             float fi = voices - li;
             if (li < 4)
                 vweights[c][li] = fi;
+        }
+    }
+
+    {
+        /*
+         * One trip round the feedback loop is at most the longest comb tap, which sits at
+         * the lowest pitch the base is at or gliding to. The feedback softclip has a slope
+         * of 1.5 at zero and the damping high pass never boosts, so the loop gain is at most
+         * 1.5 * feedback times the summed comb weights. The arp modes crossfade two combs
+         * at equal power, which sums to at most sqrt(2). With feedback on, the damping one
+         * pole in the loop also holds the tail, for up to two of its own decays.
+         *
+         * Besides the parameters, this follows the base pitch glide and the smoothed voice
+         * count in feedbackScale, so it is redone while those move and then left alone.
+         */
+        auto lowestPitch =
+            std::min(v0, this->floatValue(fl_voice_basepitch)) +
+            std::min(0.f, this->floatValue(fl_voice_spacing) * (COMBS_PER_CHANNEL - 1));
+
+        auto weightSum = std::clamp(this->floatValue(fl_voices), 1.f, COMBS_PER_CHANNEL * 1.f);
+        if (mode == flm_arp_mix || mode == flm_arp_solo)
+            weightSum = std::sqrt(2.f);
+
+        auto loopFeedback = std::max(0.f, feedbackScale * fbv);
+        auto dampingParam = this->floatValue(fl_damping);
+
+        if (ringoutInputs.changed(this->sampleRate(), lowestPitch, depth_val, weightSum,
+                                  loopFeedback, dampingParam))
+        {
+            auto longestTap =
+                std::min(this->sampleRate() * oneoverFreq0 * this->noteToPitchInv(lowestPitch) *
+                                 (1.0 + depth_val) +
+                             1.0,
+                         (double)InterpDelay::DELAY_SIZE);
+
+            auto loopGain = 1.5 * loopFeedback * weightSum;
+            auto t = tail::serial(tail::feedbackLoop(longestTap / this->sampleRate(), loopGain),
+                                  tail::shortFixed());
+            if (loopGain > 0)
+            {
+                auto df = std::clamp(0.4f * dampingParam, 0.01f, 0.99f);
+                auto damping = tail::resonance(df * this->sampleRate() / (2 * M_PI), 0.5);
+                t = tail::serial(t, (1 + std::min(loopGain, 1.0)) * damping);
+            }
+            ringout_value = tail::toBlocks(t, this->sampleRate(), FXConfig::blockSize);
         }
     }
 

@@ -22,6 +22,7 @@
 
 #include <cstring>
 #include "EffectCore.h"
+#include "TailEstimate.h"
 #include "sst/basic-blocks/params/ParamMetadata.h"
 #include "sst/basic-blocks/dsp/Lag.h"
 #include "sst/basic-blocks/dsp/BlockInterpolators.h"
@@ -906,6 +907,11 @@ template <typename FXConfig> struct Bonsai : core::EffectTemplateBase<FXConfig>
     }
 
     int ringout_value = -1;
+    int ringoutFor(float sens) const;
+    // what the ringout estimate was last made from
+    tail::InputCache<6> ringoutInputs;
+    double fixedTail{0.0};
+    float noiseSelfLevel{0.f};
 
     float last[102] = {};
     // float sr_div2pi = Bonsai<FXConfig>::sampleRate() / (2 * M_PI);
@@ -947,8 +953,34 @@ template <typename FXConfig> struct Bonsai : core::EffectTemplateBase<FXConfig>
     }
 };
 
+template <typename FXConfig> inline int Bonsai<FXConfig>::ringoutFor(float sens) const
+{
+    // same threshold as tape_noise
+    if (!(rerange01(invsq(sens), 0.125f, 0.f) > noiseSelfLevel))
+        return -1;
+
+    /*
+     * The dull low cut can sit far under 1 Hz. The input is DC blocked and the shapers are
+     * odd, so it charges to at most f / 10 of the signal, and the 10 Hz DC blocker after it
+     * passes f / 10 of that. So its tail starts 40 log10(f / 10) dB under the signal, with
+     * 12 dB of headroom for the shapers, and falls like a one pole at f. It has to fall
+     * 120 dB under the output, or 96 dB under the input where the gains add more than 24 dB.
+     */
+    auto dull = this->floatValue(b_dull);
+    double lowCut = rerange01(dull * dull, 0.001f, 100.f);
+    auto gainDb = this->floatValueExtended(b_gain_in) - 24.f +
+                  this->floatValueExtended(b_gain_out) + 20.f +
+                  std::max(0.f, this->floatValueExtended(b_bass_boost));
+    auto startDb = 40.0 * std::log10(lowCut / 10.0) + 12.0;
+    auto fallDb = std::max(tail::floorDb, 96.0 + gainDb) + startDb;
+    auto slow = std::max(0.0, fallDb) / (8.686 * 2.0 * M_PI * lowCut);
+
+    return tail::toBlocks(tail::serial(fixedTail, slow), sr, FXConfig::blockSize);
+}
+
 template <typename FXConfig> inline void Bonsai<FXConfig>::initialize()
 {
+    ringoutInputs.invalidate();
     memset(last, 0, sizeof(last));
 
     sr = Bonsai<FXConfig>::sampleRate();
@@ -980,6 +1012,22 @@ template <typename FXConfig> inline void Bonsai<FXConfig>::initialize()
 
     last[60] = 1; // noise mid seed
     last[61] = 2; // noise side seed
+
+    /*
+     * With the tape noise gated off, most of the tail is the cascade of the slow one poles
+     * in the signal path: the 10 Hz DC blockers at either end, the bass boost and tape
+     * filters from 20 to 70 Hz, and a few ms for each faster stage.
+     */
+    fixedTail = tail::shortFixed(4);
+    for (auto f : {10.0, 10.0, 20.0, 30.0, 50.0, 50.0, 70.0})
+        fixedTail = tail::serial(fixedTail, tail::resonance(f, 0.5));
+
+    /*
+     * The noise detector also hears the noise itself, at a peak level which falls with the
+     * sample rate (about 0.035 at 48 kHz). Once the detector threshold is under that, the
+     * noise keys itself and never stops. This is that level with some headroom.
+     */
+    noiseSelfLevel = 0.05f * std::sqrt(48000.f / sr);
 }
 
 template <size_t blockSize>
@@ -1577,8 +1625,13 @@ inline void Bonsai<FXConfig>::processBlock(float *__restrict dataL, float *__res
     tape_sat(last, 34, std::clamp(this->floatValue(b_tape_sat), 0.f, 1.f),
              this->intValue(b_tape_dist_mode), this->intValue(b_tape_bias_mode), bassL, bassR, satL,
              satR);
-    tape_noise(last, 60, this->floatValue(b_noise_sensitivity),
-               this->dbToLinear(this->floatValue(b_noise_gain)), satL, satR, noiseL, noiseR);
+    auto sens = this->floatValue(b_noise_sensitivity);
+    tape_noise(last, 60, sens, this->dbToLinear(this->floatValue(b_noise_gain)), satL, satR, noiseL,
+               noiseR);
+    if (ringoutInputs.changed(
+            sr, sens, this->floatValue(b_dull), this->floatValueExtended(b_gain_in),
+            this->floatValueExtended(b_gain_out), this->floatValueExtended(b_bass_boost)))
+        ringout_value = ringoutFor(sens);
     age(last, 84, this->floatValue(b_dull), noiseL, noiseR, agedL, agedR);
     onepole_hp<FXConfig::blockSize>(last[100], coef10, agedL, outL);
     onepole_hp<FXConfig::blockSize>(last[101], coef10, agedR, outR);

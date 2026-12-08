@@ -76,6 +76,7 @@ if (${SST_EFFECTS_BUILD_TESTS})
             tests/create-voice-effect.cpp
             tests/concrete-runs.cpp
             tests/sfinae-test.cpp
+            tests/tail-estimate.cpp
             )
 
     if (MSVC)
