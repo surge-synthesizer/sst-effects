@@ -908,6 +908,8 @@ template <typename FXConfig> struct Bonsai : core::EffectTemplateBase<FXConfig>
 
     int ringout_value = -1;
     int ringoutFor(float sens) const;
+    // what the ringout estimate was last made from
+    tail::InputCache<6> ringoutInputs;
     double fixedTail{0.0};
     float noiseSelfLevel{0.f};
 
@@ -978,6 +980,7 @@ template <typename FXConfig> inline int Bonsai<FXConfig>::ringoutFor(float sens)
 
 template <typename FXConfig> inline void Bonsai<FXConfig>::initialize()
 {
+    ringoutInputs.invalidate();
     memset(last, 0, sizeof(last));
 
     sr = Bonsai<FXConfig>::sampleRate();
@@ -1625,7 +1628,10 @@ inline void Bonsai<FXConfig>::processBlock(float *__restrict dataL, float *__res
     auto sens = this->floatValue(b_noise_sensitivity);
     tape_noise(last, 60, sens, this->dbToLinear(this->floatValue(b_noise_gain)), satL, satR, noiseL,
                noiseR);
-    ringout_value = ringoutFor(sens);
+    if (ringoutInputs.changed(
+            sr, sens, this->floatValue(b_dull), this->floatValueExtended(b_gain_in),
+            this->floatValueExtended(b_gain_out), this->floatValueExtended(b_bass_boost)))
+        ringout_value = ringoutFor(sens);
     age(last, 84, this->floatValue(b_dull), noiseL, noiseR, agedL, agedR);
     onepole_hp<FXConfig::blockSize>(last[100], coef10, agedL, outL);
     onepole_hp<FXConfig::blockSize>(last[101], coef10, agedR, outR);

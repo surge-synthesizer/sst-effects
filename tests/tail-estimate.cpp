@@ -411,3 +411,267 @@ TEST_CASE("Measured ringout never outlasts the estimate")
         });
     }
 }
+
+namespace
+{
+// one effect at defaults plus setParams, with its storage kept alive alongside it
+template <typename FX> struct Running
+{
+    cfg::GlobalStorage gs;
+    cfg::EffectStorage es;
+    std::unique_ptr<FX> fx;
+    uint32_t seed{8675309};
+
+    Running(double sampleRate, const std::function<void(float *)> &setParams) : gs(sampleRate)
+    {
+        fx = std::make_unique<FX>(&gs, &es, nullptr);
+        for (int i = 0; i < FX::numParams; ++i)
+            fx->paramStorage[i] = fx->paramAt(i).defaultVal;
+        setParams(fx->paramStorage);
+        fx->initialize();
+    }
+
+    void run(int blocks)
+    {
+        float L alignas(16)[cfg::blockSize], R alignas(16)[cfg::blockSize];
+        for (int b = 0; b < blocks; ++b)
+        {
+            for (int s = 0; s < cfg::blockSize; ++s)
+            {
+                seed = seed * 1664525u + 1013904223u;
+                L[s] = (float)(seed >> 8) / (float)(1 << 24) - 0.5f;
+                R[s] = -L[s];
+            }
+            fx->processBlock(L, R);
+        }
+    }
+
+    int estimate() const { return fx->getRingoutDecay(); }
+    uint32_t recomputes() const { return fx->ringoutInputs.recomputes; }
+};
+
+// long enough for the Flanger's smoothed voice count to land
+constexpr int settleBlocks{2000};
+
+template <typename FX> int freshEstimate(double sampleRate, std::function<void(float *)> setParams)
+{
+    auto r = Running<FX>(sampleRate, setParams);
+    r.run(settleBlocks);
+    return r.estimate();
+}
+
+/*
+ * Settled at a, nothing is recomputed however long it runs. Then b is applied between two
+ * blocks, as a host or modulation would, and the very next block has the estimate a fresh
+ * effect made at b has. Then b is swept a little every block, like modulation, and each
+ * block recomputes once and has the estimate of a fresh effect at that value.
+ */
+template <typename FX>
+void checkRecompute(
+    int param, float a, float b, float sweepStep,
+    const std::function<void(float *)> &setParams = [](auto *) {})
+{
+    for (auto sr : {44100.0, 48000.0, 96000.0})
+    {
+        INFO(FX::displayName << " param " << param << " at " << sr);
+        auto at = [&](float v) {
+            return [&setParams, param, v](float *p) {
+                setParams(p);
+                p[param] = v;
+            };
+        };
+
+        auto r = Running<FX>(sr, at(a));
+        r.run(settleBlocks);
+        auto settled = r.recomputes();
+        REQUIRE(settled >= 1);
+        auto estA = r.estimate();
+        REQUIRE(estA == freshEstimate<FX>(sr, at(a)));
+
+        r.run(settleBlocks);
+        REQUIRE(r.recomputes() == settled);
+        REQUIRE(r.estimate() == estA);
+
+        r.fx->paramStorage[param] = b;
+        r.run(1);
+        REQUIRE(r.recomputes() == settled + 1);
+        auto estB = freshEstimate<FX>(sr, at(b));
+        REQUIRE(estB != estA);
+        REQUIRE(r.estimate() == estB);
+
+        r.run(100);
+        REQUIRE(r.recomputes() == settled + 1);
+
+        for (int k = 1; k <= 8; ++k)
+        {
+            auto v = b + k * sweepStep;
+            r.fx->paramStorage[param] = v;
+            r.run(1);
+            REQUIRE(r.recomputes() == settled + 1 + k);
+            REQUIRE(r.estimate() == freshEstimate<FX>(sr, at(v)));
+        }
+
+        // a sample rate change is redone too, and lands where a fresh effect would
+        auto before = r.recomputes();
+        auto v = r.fx->paramStorage[param];
+        r.gs.sampleRate = sr * 2;
+        r.fx->onSampleRateChanged();
+        r.run(1);
+        REQUIRE(r.recomputes() > before);
+        REQUIRE(r.estimate() == freshEstimate<FX>(sr * 2, at(v)));
+    }
+}
+} // namespace
+
+TEST_CASE("Tail estimates are only redone when what they depend on changes")
+{
+    SECTION("Flanger")
+    {
+        using FX = sfx::flanger::Flanger<cfg>;
+        auto oneVoice = [](auto *p) { p[FX::fl_voices] = 1; };
+        checkRecompute<FX>(FX::fl_feedback, 0.25f, 0.5f, 0.01f, oneVoice);
+        checkRecompute<FX>(FX::fl_damping, 0.1f, 0.6f, 0.02f, [](auto *p) {
+            p[FX::fl_voices] = 1;
+            p[FX::fl_feedback] = 0.3f;
+        });
+        checkRecompute<FX>(FX::fl_depth, 0.5f, 1.f, 0.05f, oneVoice);
+    }
+
+    SECTION("Flanger base pitch glide")
+    {
+        // the estimate follows the glide, which is state and not a parameter, until it lands
+        using FX = sfx::flanger::Flanger<cfg>;
+        auto r = Running<FX>(48000, [](auto *p) {
+            p[FX::fl_voices] = 1;
+            p[FX::fl_feedback] = 0.5f;
+        });
+        r.run(settleBlocks);
+        auto settled = r.recomputes();
+        auto high = r.estimate();
+
+        r.fx->paramStorage[FX::fl_voice_basepitch] = 0;
+        r.run(settleBlocks);
+        REQUIRE(r.recomputes() > settled + 1);
+        REQUIRE(r.estimate() > high);
+        REQUIRE(r.estimate() == freshEstimate<FX>(48000, [](auto *p) {
+                    p[FX::fl_voices] = 1;
+                    p[FX::fl_feedback] = 0.5f;
+                    p[FX::fl_voice_basepitch] = 0;
+                }));
+
+        auto landed = r.recomputes();
+        r.run(settleBlocks);
+        REQUIRE(r.recomputes() == landed);
+    }
+
+    SECTION("Bonsai")
+    {
+        using FX = sfx::bonsai::Bonsai<cfg>;
+        checkRecompute<FX>(FX::b_dull, 0.2f, 0.05f, 0.002f);
+        // the gains only count once they add more than 24 dB
+        checkRecompute<FX>(FX::b_gain_out, 0.f, 24.f, -0.5f, [](auto *p) {
+            p[FX::b_dull] = 0.05f;
+            p[FX::b_gain_in] = 24;
+        });
+        // across the line where the noise keys itself
+        checkRecompute<FX>(FX::b_noise_sensitivity, 0.2f, 1.f, -0.01f);
+    }
+
+    SECTION("Delay")
+    {
+        using FX = sfx::delay::Delay<cfg>;
+        checkRecompute<FX>(FX::dly_feedback, 0.5f, 0.8f, 0.005f);
+        checkRecompute<FX>(FX::dly_time_left, -2.f, 0.f, 0.05f, [](auto *p) {
+            p[FX::dly_time_right] = -6;
+            p[FX::dly_feedback] = 0.6f;
+        });
+        checkRecompute<FX>(FX::dly_mod_depth, 0.f, 1.f, 0.1f,
+                           [](auto *p) { p[FX::dly_feedback] = 0.6f; });
+        checkRecompute<FX>(FX::dly_lowcut, -30.f, 0.f, 1.f, [](auto *p) {
+            p[FX::dly_time_left] = -6;
+            p[FX::dly_time_right] = -6;
+            p[FX::dly_feedback] = 0.6f;
+        });
+    }
+
+    SECTION("Reverb2")
+    {
+        using FX = sfx::reverb2::Reverb2<cfg>;
+        checkRecompute<FX>(FX::rev2_decay_time, 0.75f, 3.f, 0.05f);
+        checkRecompute<FX>(FX::rev2_room_size, 0.f, 0.8f, 0.02f);
+        checkRecompute<FX>(FX::rev2_predelay, -4.f, 0.f, 0.1f);
+        checkRecompute<FX>(FX::rev2_buildup, 0.5f, 1.f, -0.05f, [](auto *p) {
+            p[FX::rev2_decay_time] = -4;
+            p[FX::rev2_room_size] = 1;
+        });
+    }
+
+    SECTION("Reverb2 has an estimate before its first block")
+    {
+        using FX = sfx::reverb2::Reverb2<cfg>;
+        auto r = Running<FX>(48000, [](auto *) {});
+        REQUIRE(r.recomputes() == 1);
+        REQUIRE(r.estimate() == freshEstimate<FX>(48000, [](auto *) {}));
+    }
+}
+
+namespace
+{
+template <typename FX>
+void checkPinned(const std::string &name, const std::function<void(float *)> &setParams,
+                 const std::vector<int> &expected)
+{
+    auto rates = std::vector<double>{44100.0, 48000.0, 96000.0};
+    for (size_t i = 0; i < rates.size(); ++i)
+    {
+        auto est = freshEstimate<FX>(rates[i], setParams);
+        INFO(FX::displayName << " " << name << " at " << rates[i]);
+        REQUIRE(est == expected[i]);
+    }
+}
+} // namespace
+
+TEST_CASE("Tail estimates are what they were before they were cached")
+{
+    // at 44.1, 48 and 96 kHz, as the estimate came out when it was redone every block
+    using FL = sfx::flanger::Flanger<cfg>;
+    checkPinned<FL>("defaults", [](auto *) {}, {35, 38, 76});
+    checkPinned<FL>("one voice feedback 0.5",
+                    [](auto *p) {
+                        p[FL::fl_voices] = 1;
+                        p[FL::fl_feedback] = 0.5;
+                    },
+                    {1723, 1989, 5072});
+
+    using BO = sfx::bonsai::Bonsai<cfg>;
+    checkPinned<BO>("defaults", [](auto *) {}, {2102, 2288, 4575});
+    checkPinned<BO>("slight dull with gain",
+                    [](auto *p) {
+                        p[BO::b_dull] = 0.05;
+                        p[BO::b_gain_out] = 16;
+                    },
+                    {15781, 17177, 34353});
+
+    using DL = sfx::delay::Delay<cfg>;
+    checkPinned<DL>("defaults", [](auto *) {}, {2061, 2243, 4486});
+    checkPinned<DL>("long with feedback 0.5",
+                    [](auto *p) {
+                        p[DL::dly_time_left] = 0;
+                        p[DL::dly_time_right] = 1;
+                        p[DL::dly_feedback] = 0.5;
+                    },
+                    {43120, 46933, 93865});
+
+    using R2 = sfx::reverb2::Reverb2<cfg>;
+    checkPinned<R2>("defaults", [](auto *) {}, {22544, 24538, 49075});
+    checkPinned<R2>("16 s largest room longest predelay",
+                    [](auto *p) {
+                        p[R2::rev2_decay_time] = 4;
+                        p[R2::rev2_room_size] = 1;
+                        p[R2::rev2_predelay] = 1;
+                    },
+                    {166701, 181443, 362886});
+
+    using TM = sfx::treemonster::TreeMonster<cfg>;
+    checkPinned<TM>("defaults", [](auto *) {}, {4149, 4515, 9030});
+}

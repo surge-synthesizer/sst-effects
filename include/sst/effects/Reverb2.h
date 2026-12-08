@@ -140,6 +140,7 @@ template <typename FXConfig> struct Reverb2 : core::EffectTemplateBase<FXConfig>
     void initialize()
     {
         setvars(true);
+        ringoutInputs.invalidate();
         update_rtime();
     }
     void processBlock(float *__restrict L, float *__restrict R);
@@ -246,6 +247,9 @@ template <typename FXConfig> struct Reverb2 : core::EffectTemplateBase<FXConfig>
 
     static constexpr double db60{0.001}; // powf(10.f, 0.05f * -60.f);
   public:
+    // what the ringout estimate was last made from
+    tail::InputCache<8> ringoutInputs;
+
     static constexpr int16_t streamingVersion{1};
     static void remapParametersForStreamingVersion(int16_t streamedFrom, float *const param)
     {
@@ -349,22 +353,33 @@ template <typename FXConfig> void Reverb2<FXConfig>::update_rtime()
      * four diffusion allpasses.
      */
     auto sr = this->sampleRate();
-    auto scale = powf(2.f, this->floatValue(rev2_room_size));
+    auto roomSize = this->floatValue(rev2_room_size);
+    auto predelayParam = this->floatValue(rev2_predelay);
+    auto predelaySync = this->temposyncRatioInv(rev2_predelay);
+    auto diffusionParam = this->floatValue(rev2_diffusion);
+    auto modulation = this->floatValue(rev2_modulation);
+    auto decayTime = this->floatValue(rev2_decay_time);
+    auto buildup = this->floatValue(rev2_buildup);
 
-    auto predelay = std::clamp(sr * pow(2.f, this->floatValue(rev2_predelay)) *
-                                   this->temposyncRatioInv(rev2_predelay),
-                               1.0, (double)PREDELAY_BUFFER_SIZE_LIMIT - 1) /
+    if (!ringoutInputs.changed(sr, roomSize, predelayParam, predelaySync, diffusionParam,
+                               modulation, decayTime, buildup))
+        return;
+
+    auto scale = powf(2.f, roomSize);
+
+    auto predelay = std::clamp(sr * pow(2.f, predelayParam) * predelaySync, 1.0,
+                               (double)PREDELAY_BUFFER_SIZE_LIMIT - 1) /
                     sr;
 
-    auto diffusion = 0.7f * this->floatValue(rev2_diffusion);
+    auto diffusion = 0.7f * diffusionParam;
     auto diffusers = 0.0;
     for (auto ms : {4.76, 6.81, 10.13, 16.72})
         diffusers = tail::serial(diffusers, tail::feedbackLoop(ms * 0.001 * scale, diffusion));
 
     auto delays = 0.5508 * scale;
-    auto loop = delays + 0.3665 * scale + 4 * std::fabs(this->floatValue(rev2_modulation)) * 0.005;
-    auto rt60 = powf(2.f, this->floatValue(rev2_decay_time)) * loop / delays;
-    auto ringing = tail::feedbackLoop(0.0605 * scale, 0.7f * this->floatValue(rev2_buildup));
+    auto loop = delays + 0.3665 * scale + 4 * std::fabs(modulation) * 0.005;
+    auto rt60 = powf(2.f, decayTime) * loop / delays;
+    auto ringing = tail::feedbackLoop(0.0605 * scale, 0.7f * buildup);
     auto tank = tail::serial(loop, tail::parallel(tail::fromRT60(rt60), ringing));
 
     auto t = tail::serial(tail::serial(predelay, diffusers), tank);
@@ -427,6 +442,7 @@ template <typename FXConfig> void Reverb2<FXConfig>::processBlock(float *dataL, 
     float scale = powf(2.f, 1.f * this->floatValue(rev2_room_size));
     calc_size(scale);
 
+    // only redone when something it depends on has changed
     update_rtime();
 
     float wetL alignas(16)[FXConfig::blockSize], wetR alignas(16)[FXConfig::blockSize];

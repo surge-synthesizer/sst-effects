@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 
@@ -81,6 +82,40 @@ inline int32_t toBlocks(double seconds, double sampleRate, int blockSize)
 
     return (int32_t)blocks;
 }
+
+/*
+ * The values an estimate was last made from, like the lastf values Reverb 1 keeps, so
+ * an effect only redoes its estimate when one of them has changed: a parameter, through
+ * the UI or modulation, or the sample rate or tempo. The comparison is exact, so the
+ * estimate is always the one those values give.
+ */
+template <size_t N> struct InputCache
+{
+    double last[N]{};
+    bool valid{false};
+    uint32_t recomputes{0}; // how often an estimate was redone, which the tests count
+
+    // true, and remember the values, if any differ from last time or nothing is cached
+    template <typename... T> bool changed(T... now)
+    {
+        static_assert(sizeof...(T) == N, "one value per input");
+        const double v[N]{static_cast<double>(now)...};
+
+        bool same = valid;
+        for (size_t i = 0; i < N && same; ++i)
+            same = v[i] == last[i];
+        if (same)
+            return false;
+
+        for (size_t i = 0; i < N; ++i)
+            last[i] = v[i];
+        valid = true;
+        ++recomputes;
+        return true;
+    }
+
+    void invalidate() { valid = false; }
+};
 } // namespace sst::effects::tail
 
 #endif // INCLUDE_SST_EFFECTS_TAILESTIMATE_H
