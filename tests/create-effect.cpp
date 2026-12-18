@@ -19,6 +19,7 @@
  */
 
 #include <memory>
+#include <set>
 #include <type_traits>
 #include "catch2.hpp"
 #include "sst/basic-blocks/simd/setup.h"
@@ -105,6 +106,19 @@ template <typename T> struct Tester
         INFO("Starting test with instantiation : " << T::streamingName);
         auto fx = std::make_unique<T>(nullptr, nullptr, nullptr);
         REQUIRE(fx);
+
+        namespace pf = sst::effects_shared::param_features;
+        std::set<pf::Role> roles;
+        for (int i = 0; i < T::numParams; ++i)
+        {
+            auto md = fx->paramAt(i);
+            auto r = pf::roleOf(md);
+            if (r == pf::Role::NONE)
+                continue;
+            INFO("Role " << (int)r << " repeated on '" << md.name << "'");
+            REQUIRE(roles.insert(r).second);
+        }
+        REQUIRE(roles.count(pf::Role::MIX) == 1);
     };
 };
 
@@ -117,7 +131,10 @@ TEST_CASE("Can Create Types")
     SECTION("Phaser") { Tester<sst::effects::phaser::Phaser<TestConfig>>::TestFX(); }
     SECTION("Reverb2") { Tester<sst::effects::reverb2::Reverb2<TestConfig>>::TestFX(); }
     SECTION("TreeMonster") { Tester<sst::effects::treemonster::TreeMonster<TestConfig>>::TestFX(); }
+#if SST_EFFECTS_EURORACK
+    // without eurorack nimbus is a stub with no params
     SECTION("Nimbus") { Tester<sst::effects::nimbus::Nimbus<TestConfig>>::TestFX(); }
+#endif
     SECTION("Floaty Delay")
     {
         Tester<sst::effects::floatydelay::FloatyDelay<TestConfig>>::TestFX();

@@ -110,7 +110,11 @@ template <typename VFXConfig> struct Compressor : core::VoiceEffectTemplateBase<
                 .withLinearScaleFormatting("ms", 1000.f)
                 .withName("Release");
         case fpMakeUp:
-            return pmd().asDecibelWithRange(0, 24).withName("Makeup Gain").withShortName("Makeup");
+            return pmd()
+                .asDecibelWithRange(0, 24)
+                .withName("Makeup Gain")
+                .withFeature(pf::role(pf::Role::LEVEL))
+                .withShortName("Makeup");
         case fpSCTiltAmt:
             return pmd()
                 .asFloat()

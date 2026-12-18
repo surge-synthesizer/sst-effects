@@ -86,9 +86,14 @@ struct EllipticBlepWaveforms : core::VoiceEffectTemplateBase<VFXConfig>
                     .withRange(-48, 48)
                     .withDefault(0)
                     .withSemitoneFormatting()
-                    .withName("Tune");
+                    .withName("Tune")
+                    .withFeature(pf::role(pf::Role::PITCH));
             }
-            return pmd().asAudibleFrequency().withName("Frequency").withShortName("Tune");
+            return pmd()
+                .asAudibleFrequency()
+                .withName("Frequency")
+                .withFeature(pf::role(pf::Role::PITCH))
+                .withShortName("Tune");
         case fpSync:
             return pmd()
                 .asFloat()
@@ -110,11 +115,13 @@ struct EllipticBlepWaveforms : core::VoiceEffectTemplateBase<VFXConfig>
                 .asPercent()
                 .withDefault(1.0)
                 .withName("Unison Width")
+                .withFeature(pf::role(pf::Role::WIDTH))
                 .withShortName("Uni Width");
         case fpDrift:
             return pmd().asPercent().withDefault(0.f).withName("Drift");
         case fpLevel:
-            return pmd().asCubicDecibelAttenuation().withDefault(1.f).withName("Level");
+            return pmd().asCubicDecibelAttenuation().withDefault(1.f).withName("Level").withFeature(
+                pf::role(pf::Role::LEVEL));
         }
         return pmd().withName("Unknown " + std::to_string(idx)).asPercent();
     }
@@ -147,7 +154,7 @@ struct EllipticBlepWaveforms : core::VoiceEffectTemplateBase<VFXConfig>
         case ipUnisonExtend:
             return pmd().asOnOffBool().withDefault(false).withName("Extend Unison");
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
         case ipRandomPhaseAtOutset:
             return pmd().asOnOffBool().withDefault(false).withName("Randomize Phase");
         }

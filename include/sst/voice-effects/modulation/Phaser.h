@@ -74,7 +74,11 @@ template <typename VFXConfig> struct Phaser : core::VoiceEffectTemplateBase<VFXC
         switch (idx)
         {
         case fpFeedback:
-            return pmd().asPercent().withDefault(0.5f).withName("Feedback");
+            return pmd()
+                .asPercent()
+                .withDefault(0.5f)
+                .withName("Feedback")
+                .withFeature(pf::role(pf::Role::FEEDBACK));
         case fpSpacing:
             return pmd()
                 .asFloat()
@@ -83,16 +87,21 @@ template <typename VFXConfig> struct Phaser : core::VoiceEffectTemplateBase<VFXC
                 .withName("Spacing")
                 .withSemitoneFormatting();
         case fpResonance:
-            return pmd().asPercent().withDefault(0.707).withName("Resonance");
+            return pmd()
+                .asPercent()
+                .withDefault(0.707)
+                .withName("Resonance")
+                .withFeature(pf::role(pf::Role::RESONANCE));
         case fpRate:
-            return pmd().asLfoRate(-3, 4).withName("Rate");
+            return pmd().asLfoRate(-3, 4).withName("Rate").withFeature(pf::role(pf::Role::RATE));
         case fpDepth:
             return pmd()
                 .asFloat()
                 .withRange(0.f, 1.f)
                 .withDefault(1.f)
                 .withLinearScaleFormatting("%", 100.f)
-                .withName("Depth");
+                .withName("Depth")
+                .withFeature(pf::role(pf::Role::DEPTH));
         case fpCenterFreq:
             if (keytrackOn)
             {
@@ -100,6 +109,7 @@ template <typename VFXConfig> struct Phaser : core::VoiceEffectTemplateBase<VFXC
                     .asFloat()
                     .withRange(-48, 48)
                     .withName("Center Freq Offset")
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName("Center")
                     .withDefault(0)
                     .withSemitoneFormatting();
@@ -107,6 +117,7 @@ template <typename VFXConfig> struct Phaser : core::VoiceEffectTemplateBase<VFXC
             return pmd()
                 .asAudibleFrequency()
                 .withName("Center Frequency")
+                .withFeature(pf::role(pf::Role::FREQUENCY))
                 .withShortName("Center")
                 .withDefault(0);
         }
@@ -119,7 +130,7 @@ template <typename VFXConfig> struct Phaser : core::VoiceEffectTemplateBase<VFXC
         switch (idx)
         {
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
         case ipShape:
             return pmd()
                 .asInt()

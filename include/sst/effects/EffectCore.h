@@ -86,6 +86,11 @@
 
 static_assert(__cplusplus >= 202002L, "Surge team libraries have moved to C++ 20");
 
+namespace sst::effects
+{
+namespace pf = sst::effects_shared::param_features;
+}
+
 namespace sst::effects::core
 {
 

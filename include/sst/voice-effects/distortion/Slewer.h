@@ -56,7 +56,11 @@ template <typename VFXConfig> struct Slewer : core::VoiceEffectTemplateBase<VFXC
         switch ((FloatParamIdx)idx)
         {
         case fpPreGain:
-            return pmd().asDecibelNarrow().withDefault(0).withName("Pre Gain");
+            return pmd()
+                .asDecibelNarrow()
+                .withDefault(0)
+                .withName("Pre Gain")
+                .withFeature(pf::role(pf::Role::DRIVE));
         case fpPreFreq:
             return pmd().asAudibleFrequency().withDefault(0).withName("Pre Freq");
         case fpPreBW:
@@ -71,7 +75,11 @@ template <typename VFXConfig> struct Slewer : core::VoiceEffectTemplateBase<VFXC
             return pmd().asAudibleFrequency().withDefault(0).withName("Slew Rate");
 
         case fpPostGain:
-            return pmd().asDecibelNarrow().withDefault(0).withName("Post Gain");
+            return pmd()
+                .asDecibelNarrow()
+                .withDefault(0)
+                .withName("Post Gain")
+                .withFeature(pf::role(pf::Role::LEVEL));
         case fpPostFreq:
             return pmd().asAudibleFrequency().withDefault(0).withName("Post Freq");
         case fpPostBW:

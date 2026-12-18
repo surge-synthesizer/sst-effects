@@ -80,7 +80,7 @@ template <typename VFXConfig> struct StaticPhaser : core::VoiceEffectTemplateBas
                 .withLinearScaleFormatting("")
                 .withDefault(4);
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
 
         default:
             break;
@@ -103,6 +103,7 @@ template <typename VFXConfig> struct StaticPhaser : core::VoiceEffectTemplateBas
                     .asFloat()
                     .withRange(-48, 48)
                     .withName(std::string("Cutoff Offset") + (stereo ? " L" : ""))
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName(std::string("Cutoff") + (stereo ? " L" : ""))
                     .withDefault(0)
                     .withSemitoneFormatting();
@@ -110,6 +111,7 @@ template <typename VFXConfig> struct StaticPhaser : core::VoiceEffectTemplateBas
             return pmd()
                 .asAudibleFrequency()
                 .withName(std::string("Cutoff") + (stereo ? " L" : ""))
+                .withFeature(pf::role(pf::Role::FREQUENCY))
                 .withDefault(0);
         case fpCenterFrequencyR:
             if (keytrackOn)
@@ -118,6 +120,7 @@ template <typename VFXConfig> struct StaticPhaser : core::VoiceEffectTemplateBas
                     .asFloat()
                     .withRange(-48, 48)
                     .withName(!stereo ? std::string() : "Cutoff Offset R")
+                    .withFeature(pf::role(pf::Role::FREQUENCY_SECONDARY))
                     .withShortName(!stereo ? std::string() : "Cutoff R")
                     .withDefault(0)
                     .withSemitoneFormatting();
@@ -125,6 +128,7 @@ template <typename VFXConfig> struct StaticPhaser : core::VoiceEffectTemplateBas
             return pmd()
                 .asAudibleFrequency()
                 .withName(!stereo ? std::string() : "Cutoff R")
+                .withFeature(pf::role(pf::Role::FREQUENCY_SECONDARY))
                 .withDefault(0);
         case fpSpacing:
             return pmd()
@@ -134,9 +138,18 @@ template <typename VFXConfig> struct StaticPhaser : core::VoiceEffectTemplateBas
                 .withName("Spacing")
                 .withSemitoneFormatting();
         case fpResonance:
-            return pmd().asPercent().withDefault(0.5f).withName("Resonance").withShortName("Reso");
+            return pmd()
+                .asPercent()
+                .withDefault(0.5f)
+                .withName("Resonance")
+                .withFeature(pf::role(pf::Role::RESONANCE))
+                .withShortName("Reso");
         case fpFeedback:
-            return pmd().asPercent().withDefault(0.f).withName("Feedback");
+            return pmd()
+                .asPercent()
+                .withDefault(0.f)
+                .withName("Feedback")
+                .withFeature(pf::role(pf::Role::FEEDBACK));
 
         default:
             break;

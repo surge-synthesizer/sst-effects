@@ -78,7 +78,12 @@ template <typename VFXConfig> struct AutoWah : core::VoiceEffectTemplateBase<VFX
         case fpSens:
             return pmd().asPercent().withRange(0.f, 1.f).withDefault(.5f).withName("Sensitivity");
         case fpDepth:
-            return pmd().asPercent().withRange(0.f, 1.f).withDefault(.3f).withName("Depth");
+            return pmd()
+                .asPercent()
+                .withRange(0.f, 1.f)
+                .withDefault(.3f)
+                .withName("Depth")
+                .withFeature(pf::role(pf::Role::DEPTH));
         case fpSpeed:
             return pmd()
                 .asFloat()
@@ -94,17 +99,23 @@ template <typename VFXConfig> struct AutoWah : core::VoiceEffectTemplateBase<VFX
                     .asFloat()
                     .withRange(-48, 96)
                     .withName("Center Freq Offset")
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName("Base Freq")
                     .withDefault(0)
                     .withSemitoneFormatting();
             }
-            return pmd().asAudibleFrequency().withName("Center Freq").withShortName("Base Freq");
+            return pmd()
+                .asAudibleFrequency()
+                .withName("Center Freq")
+                .withFeature(pf::role(pf::Role::FREQUENCY))
+                .withShortName("Base Freq");
         case fpRes:
             return pmd()
                 .asFloat()
                 .withRange(0.f, 1.f)
                 .withDefault(0.7f)
                 .withName("Resonance")
+                .withFeature(pf::role(pf::Role::RESONANCE))
                 .withDimensionlessFormatting();
         }
         return pmd().asFloat().withName("Error");

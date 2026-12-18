@@ -91,6 +91,7 @@ template <typename VFXConfig> struct FourVoiceResonator : core::VoiceEffectTempl
                 return pmd()
                     .asFloat()
                     .withName("Base Offset")
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName("Base")
                     .asSemitoneRange(-36, 36)
                     .withDefault(0);
@@ -98,12 +99,17 @@ template <typename VFXConfig> struct FourVoiceResonator : core::VoiceEffectTempl
             return pmd()
                 .asFloat()
                 .withName("Base Freq")
+                .withFeature(pf::role(pf::Role::FREQUENCY))
                 .withShortName("Base")
                 .withSemitoneZeroAt440Formatting()
                 .withDefault(-0)
                 .withRange(-24, 24.f);
         case fpFeedback:
-            return pmd().asPercent().withDefault(0.75f).withName("Feedback");
+            return pmd()
+                .asPercent()
+                .withDefault(0.75f)
+                .withName("Feedback")
+                .withFeature(pf::role(pf::Role::FEEDBACK));
         }
         return pmd().withName("Error");
     }
@@ -114,7 +120,7 @@ template <typename VFXConfig> struct FourVoiceResonator : core::VoiceEffectTempl
         switch (idx)
         {
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(true);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(true);
         case ipPolarity:
             return pmd()
                 .asInt()

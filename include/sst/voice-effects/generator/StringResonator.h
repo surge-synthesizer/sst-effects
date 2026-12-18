@@ -95,7 +95,8 @@ template <typename VFXConfig> struct StringResonator : core::VoiceEffectTemplate
                 .withDefault(dual ? .85f : 1.f)
                 .withLinearScaleFormatting("%", 100.f)
                 .withDecimalPlaces(2)
-                .withName(std::string("Level") + (dual ? " One" : ""));
+                .withName(std::string("Level") + (dual ? " One" : ""))
+                .withFeature(pf::role(pf::Role::LEVEL));
         case fpLevelTwo:
             return pmd()
                 .asFloat()
@@ -112,10 +113,13 @@ template <typename VFXConfig> struct StringResonator : core::VoiceEffectTemplate
                     .withRange(-48, 48)
                     .withDefault(0)
                     .withSemitoneFormatting()
-                    .withName(std::string("Frequency Offset") + (dual ? " One" : ""));
+                    .withName(std::string("Frequency Offset") + (dual ? " One" : ""))
+                    .withFeature(pf::role(pf::Role::FREQUENCY));
             }
-            return pmd().asAudibleFrequency().withName(std::string("Frequency") +
-                                                       (dual ? " One" : ""));
+            return pmd()
+                .asAudibleFrequency()
+                .withFeature(pf::role(pf::Role::FREQUENCY))
+                .withName(std::string("Frequency") + (dual ? " One" : ""));
         case fpOffsetTwo:
             if (keytrackOn)
             {
@@ -124,11 +128,13 @@ template <typename VFXConfig> struct StringResonator : core::VoiceEffectTemplate
                     .withRange(-48, 48)
                     .withDefault(0)
                     .withSemitoneFormatting()
-                    .withName(!dual ? std::string() : "Frequency Offset Two");
+                    .withName(!dual ? std::string() : "Frequency Offset Two")
+                    .withFeature(pf::role(pf::Role::FREQUENCY_SECONDARY));
             }
             return pmd()
                 .asAudibleFrequency()
                 .withName(!dual ? std::string() : "Frequency Two")
+                .withFeature(pf::role(pf::Role::FREQUENCY_SECONDARY))
                 .withDefault(0);
         case fpPanOne:
             return pmd()
@@ -137,7 +143,8 @@ template <typename VFXConfig> struct StringResonator : core::VoiceEffectTemplate
                 .withCustomMaxDisplay("R")
                 .withCustomDefaultDisplay("C")
                 .withDefault(dual ? -1.f : 0.f)
-                .withName(!stereo ? std::string() : (std::string("Pan") + (dual ? " One" : "")));
+                .withName(!stereo ? std::string() : (std::string("Pan") + (dual ? " One" : "")))
+                .withFeature(pf::role(pf::Role::PAN));
         case fpPanTwo:
             return pmd()
                 .asPercentBipolar()
@@ -165,7 +172,7 @@ template <typename VFXConfig> struct StringResonator : core::VoiceEffectTemplate
         switch (idx)
         {
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
         case ipDualString:
             return pmd().asOnOffBool().withDefault(true).withName("Dual String");
         }

@@ -66,10 +66,15 @@ template <typename VFXConfig> struct PhaseMod : core::VoiceEffectTemplateBase<VF
                     .withSemitoneFormatting()
                     .withDefault(-12)
                     .withName("Frequency Offset")
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName("Frequency");
             }
-            return pmd().asAudibleFrequency().withRange(-140, 70).withDefault(0).withName(
-                "Frequency");
+            return pmd()
+                .asAudibleFrequency()
+                .withRange(-140, 70)
+                .withDefault(0)
+                .withFeature(pf::role(pf::Role::FREQUENCY))
+                .withName("Frequency");
         case fpLowpass:
             if (keytrackOn)
             {
@@ -89,7 +94,11 @@ template <typename VFXConfig> struct PhaseMod : core::VoiceEffectTemplateBase<VF
                 .withName("Lowpass Frequency")
                 .withShortName("Lowpass");
         case fpDepth:
-            return pmd().asDecibel().withName("Depth").withDefault(0);
+            return pmd()
+                .asDecibel()
+                .withName("Depth")
+                .withFeature(pf::role(pf::Role::DEPTH))
+                .withDefault(0);
         default:
             break;
         }

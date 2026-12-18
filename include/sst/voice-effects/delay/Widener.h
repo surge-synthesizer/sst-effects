@@ -75,7 +75,8 @@ template <typename VFXConfig> struct Widener : core::VoiceEffectTemplateBase<VFX
                 .withRange(-24, 24)
                 .withDefault(6)
                 .withLinearScaleFormatting("db")
-                .withName("Amplitude");
+                .withName("Amplitude")
+                .withFeature(pf::role(pf::Role::WIDTH));
         case 1:
             return pmd()
                 .asFloat()

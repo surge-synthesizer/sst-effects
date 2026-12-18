@@ -108,7 +108,10 @@ template <typename FXConfig> struct Reverb1 : core::EffectTemplateBase<FXConfig>
                 .deactivatable()
                 .withDefault(70.f);
         case rev1_mix:
-            return result.withName("Mix").asPercent().withDefault(0.5f);
+            return result.withName("Mix")
+                .withFeature(pf::role(pf::Role::MIX))
+                .asPercent()
+                .withDefault(0.5f);
         case rev1_width:
             return this->getWidthParam();
         default:

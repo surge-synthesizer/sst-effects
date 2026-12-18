@@ -91,6 +91,7 @@ template <typename VFXConfig> struct VoiceFlanger : core::VoiceEffectTemplateBas
                 return pmd()
                     .asFloat()
                     .withName("Base Offset")
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName("Base")
                     .asSemitoneRange(-36, 36)
                     .withDefault(0);
@@ -98,16 +99,26 @@ template <typename VFXConfig> struct VoiceFlanger : core::VoiceEffectTemplateBas
             return pmd()
                 .asFloat()
                 .withName("Base Freq")
+                .withFeature(pf::role(pf::Role::FREQUENCY))
                 .withShortName("Base")
                 .withSemitoneZeroAt440Formatting()
                 .withDefault(-0)
                 .withRange(-24, 24.f);
         case fpFeedback:
-            return pmd().asPercent().withDefault(0.75f).withName("Feedback");
+            return pmd()
+                .asPercent()
+                .withDefault(0.75f)
+                .withName("Feedback")
+                .withFeature(pf::role(pf::Role::FEEDBACK));
         case fpRate:
-            return pmd().asLfoRate(-7, 3.3219280f).withDefault(-2).withName("Rate");
+            return pmd()
+                .asLfoRate(-7, 3.3219280f)
+                .withDefault(-2)
+                .withName("Rate")
+                .withFeature(pf::role(pf::Role::RATE));
         case fpDepth:
-            return pmd().asPercent().withDefault(.5f).withName("Depth");
+            return pmd().asPercent().withDefault(.5f).withName("Depth").withFeature(
+                pf::role(pf::Role::DEPTH));
         }
         return pmd().withName("Error");
     }
@@ -118,7 +129,7 @@ template <typename VFXConfig> struct VoiceFlanger : core::VoiceEffectTemplateBas
         switch (idx)
         {
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(true);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(true);
         case ipPolarity:
             return pmd()
                 .asInt()

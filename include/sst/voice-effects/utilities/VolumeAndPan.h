@@ -60,7 +60,11 @@ template <typename VFXConfig> struct VolumeAndPan : core::VoiceEffectTemplateBas
         switch (idx)
         {
         case fpVolume:
-            return pmd().asLinearDecibel(-60.f, 24.f).withDefault(0.f).withName("Volume");
+            return pmd()
+                .asLinearDecibel(-60.f, 24.f)
+                .withDefault(0.f)
+                .withName("Volume")
+                .withFeature(pf::role(pf::Role::LEVEL));
         case fpPan:
             return pmd()
                 .asPercentBipolar()
@@ -68,7 +72,8 @@ template <typename VFXConfig> struct VolumeAndPan : core::VoiceEffectTemplateBas
                 .withCustomMaxDisplay("R")
                 .withCustomDefaultDisplay("C")
                 .withDefault(0.f)
-                .withName("Pan");
+                .withName("Pan")
+                .withFeature(pf::role(pf::Role::PAN));
         }
         return pmd().asFloat().withName("Error");
     }

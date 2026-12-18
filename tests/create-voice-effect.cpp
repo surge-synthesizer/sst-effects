@@ -18,6 +18,7 @@
  * https://github.com/surge-synthesizer/sst-effects
  */
 
+#include <set>
 #include "catch2.hpp"
 #include "sst/basic-blocks/dsp/RNG.h"
 
@@ -112,6 +113,31 @@ template <typename T> struct VTester
         auto fx = std::make_unique<T>(std::forward<Args>(a)...);
         REQUIRE(fx);
         fx->initVoiceEffectParams();
+
+        namespace pf = sst::effects_shared::param_features;
+        std::set<pf::Role> roles;
+        auto checkRole = [&roles](const auto &md) {
+            auto r = pf::roleOf(md);
+            if (r == pf::Role::NONE)
+                return;
+            INFO("Role " << (int)r << " repeated on '" << md.name << "'");
+            REQUIRE(roles.insert(r).second);
+        };
+
+        for (int i = 0; i < T::numFloatParams; ++i)
+            checkRole(fx->paramAt(i));
+
+        // a stereo switch a host can't find gets shown and runs mono
+        if constexpr (T::numIntParams > 0)
+        {
+            for (int i = 0; i < T::numIntParams; ++i)
+            {
+                auto md = fx->intParamAt(i);
+                INFO("Int param " << i << " '" << md.name << "'");
+                REQUIRE(pf::isStereoSwitch(md) == (md.name == "Stereo"));
+                checkRole(md);
+            }
+        }
     };
 };
 
