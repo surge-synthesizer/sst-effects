@@ -327,7 +327,7 @@ template <typename VFXConfig> struct ShepardPhaser : core::VoiceEffectTemplateBa
     {
         if (this->getIntParam(ipStereo))
         {
-            processStereoImpl<true>(datainL, datainL, dataoutL, dataoutR);
+            processStereoImpl<true>(datainL, datainR, dataoutL, dataoutR);
         }
         else
         {
