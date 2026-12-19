@@ -187,7 +187,7 @@ template <typename VFXConfig> struct ShepardPhaser : core::VoiceEffectTemplateBa
 
     template <bool stereo>
     void processStereoImpl(const float *const datainL, const float *const datainR, float *dataoutL,
-                           float *dataoutR, float pitch)
+                           float *dataoutR)
     {
         auto range = std::clamp(this->getFloatParam(fpEndFreq), -60.f, 70.f) -
                      std::clamp(this->getFloatParam(fpStartFreq), -60.f, 70.f);
@@ -267,7 +267,8 @@ template <typename VFXConfig> struct ShepardPhaser : core::VoiceEffectTemplateBa
         }
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout,
+                           core::Pitch<ShepardPhaser> pitch)
     {
         auto range = std::clamp(this->getFloatParam(fpEndFreq), -60.f, 70.f) -
                      std::clamp(this->getFloatParam(fpStartFreq), -60.f, 70.f);
@@ -322,22 +323,22 @@ template <typename VFXConfig> struct ShepardPhaser : core::VoiceEffectTemplateBa
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<ShepardPhaser> pitch)
     {
         if (this->getIntParam(ipStereo))
         {
-            processStereoImpl<true>(datainL, datainL, dataoutL, dataoutR, pitch);
+            processStereoImpl<true>(datainL, datainL, dataoutL, dataoutR);
         }
         else
         {
-            processStereoImpl<false>(datainL, datainL, dataoutL, dataoutR, pitch);
+            processStereoImpl<false>(datainL, datainL, dataoutL, dataoutR);
         }
     }
 
     void processMonoToStereo(const float *const datainL, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<ShepardPhaser> pitch)
     {
-        processStereoImpl<true>(datainL, datainL, dataoutL, dataoutR, pitch);
+        processStereoImpl<true>(datainL, datainL, dataoutL, dataoutR);
     }
 
     bool getMonoToStereoSetting() const { return this->getIntParam(ipStereo) > 0; }

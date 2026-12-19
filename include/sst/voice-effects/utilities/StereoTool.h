@@ -86,7 +86,7 @@ struct StereoTool : core::VoiceEffectTemplateBase<VFXConfig>,
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<StereoTool> pitch)
     {
         namespace mech = basic_blocks::mechanics;
         namespace pan = basic_blocks::dsp::pan_laws;

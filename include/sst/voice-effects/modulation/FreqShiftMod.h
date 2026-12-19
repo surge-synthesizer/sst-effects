@@ -122,7 +122,8 @@ template <typename VFXConfig> struct FreqShiftMod : core::VoiceEffectTemplateBas
     }
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL,
+                           core::Pitch<FreqShiftMod> pitch)
     {
         auto coarse = this->getFloatParam((int)FreqShiftModFloatParams::coarse);
         if (keytrackOn)
@@ -157,7 +158,7 @@ template <typename VFXConfig> struct FreqShiftMod : core::VoiceEffectTemplateBas
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<FreqShiftMod> pitch)
     {
         if (this->getIntParam((int)FreqShiftModIntParams::stereo))
         {
@@ -170,7 +171,7 @@ template <typename VFXConfig> struct FreqShiftMod : core::VoiceEffectTemplateBas
     }
 
     void processMonoToStereo(const float *const datainL, float *dataoutR, float *dataoutL,
-                             float pitch)
+                             core::Pitch<FreqShiftMod> pitch)
     {
         processStereoImpl<true>(datainL, datainL, dataoutL, dataoutR, pitch);
     }

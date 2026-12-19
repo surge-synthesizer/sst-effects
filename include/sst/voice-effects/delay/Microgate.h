@@ -322,7 +322,7 @@ template <typename VFXConfig> struct MicroGate : core::VoiceEffectTemplateBase<V
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<MicroGate> pitch)
     {
         lineSupport[0].dispatch(recSize, [&](auto N) {
             auto *line0 = lineSupport[0].template getLinePointer<N>();
@@ -332,7 +332,7 @@ template <typename VFXConfig> struct MicroGate : core::VoiceEffectTemplateBase<V
         });
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout, core::Pitch<MicroGate> pitch)
     {
         lineSupport[0].dispatch(recSize, [&](auto N) {
             auto *line = lineSupport[1].template getLinePointer<N>();

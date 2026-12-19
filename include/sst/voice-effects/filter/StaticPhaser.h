@@ -166,7 +166,7 @@ template <typename VFXConfig> struct StaticPhaser : core::VoiceEffectTemplateBas
                      this->getSampleRateInv());
         hpf.retainCoeffForBlock<VFXConfig::blockSize>();
     }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<StaticPhaser> pitch)
     {
         auto pitchL = this->getFloatParam(fpCenterFrequencyL) + pitch * keytrackOn;
         auto pitchR = this->getFloatParam(fpCenterFrequencyR) + pitch * keytrackOn;
@@ -198,7 +198,7 @@ template <typename VFXConfig> struct StaticPhaser : core::VoiceEffectTemplateBas
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<StaticPhaser> pitch)
     {
         namespace mech = sst::basic_blocks::mechanics;
 
@@ -229,12 +229,13 @@ template <typename VFXConfig> struct StaticPhaser : core::VoiceEffectTemplateBas
     }
 
     void processMonoToStereo(const float *const datainL, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<StaticPhaser> pitch)
     {
         processStereo(datainL, datainL, dataoutL, dataoutR, pitch);
     }
 
-    void processMonoToMono(const float *const dataIn, float *dataOut, float pitch)
+    void processMonoToMono(const float *const dataIn, float *dataOut,
+                           core::Pitch<StaticPhaser> pitch)
     {
         namespace mech = sst::basic_blocks::mechanics;
 

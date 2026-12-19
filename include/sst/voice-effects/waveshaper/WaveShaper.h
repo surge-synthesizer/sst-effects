@@ -139,7 +139,7 @@ template <typename VFXConfig> struct WaveShaper : core::VoiceEffectTemplateBase<
         hpParamPrior = -9999.f;
         lpParamPrior = -9999.f;
     }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<WaveShaper> pitch)
     {
         auto hp = 440 * this->note_to_pitch_ignoring_tuning(
                             this->getFloatParam((int)WaveShaperFloatParams::highpass) +
@@ -237,7 +237,7 @@ template <typename VFXConfig> struct WaveShaper : core::VoiceEffectTemplateBase<
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<WaveShaper> pitch)
     {
         bool hpActive = !this->getIsDeactivated((int)WaveShaperFloatParams::highpass);
         bool lpActive = !this->getIsDeactivated((int)WaveShaperFloatParams::lowpass);
@@ -274,7 +274,8 @@ template <typename VFXConfig> struct WaveShaper : core::VoiceEffectTemplateBase<
         }
     }
 
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL,
+                           core::Pitch<WaveShaper> pitch)
     {
         bool hpActive = !this->getIsDeactivated((int)WaveShaperFloatParams::highpass);
         bool lpActive = !this->getIsDeactivated((int)WaveShaperFloatParams::lowpass);

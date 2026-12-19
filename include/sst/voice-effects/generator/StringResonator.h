@@ -198,7 +198,7 @@ template <typename VFXConfig> struct StringResonator : core::VoiceEffectTemplate
             lineSupport[i].reservePrepareAndClear(lineSize(), this, sSincTable);
         }
     }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<StringResonator> pitch)
     {
         auto freqOne = this->getFloatParam(fpOffsetOne) + pitch * keytrackOn;
         auto freqTwo = this->getFloatParam(fpOffsetTwo) + pitch * keytrackOn;
@@ -619,7 +619,7 @@ template <typename VFXConfig> struct StringResonator : core::VoiceEffectTemplate
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<StringResonator> pitch)
     {
         if (this->getIntParam(ipDualString))
         {
@@ -640,12 +640,13 @@ template <typename VFXConfig> struct StringResonator : core::VoiceEffectTemplate
     }
 
     void processMonoToStereo(const float *const datainL, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<StringResonator> pitch)
     {
         processStereo(datainL, datainL, dataoutL, dataoutR, pitch);
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout,
+                           core::Pitch<StringResonator> pitch)
     {
         if (this->getIntParam(ipDualString))
         {

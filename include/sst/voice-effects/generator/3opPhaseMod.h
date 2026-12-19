@@ -172,7 +172,7 @@ template <typename VFXConfig> struct ThreeOpPhaseMod : core::VoiceEffectTemplate
         DCBlocker.setCoeff(filters::CytomicSVF::Mode::Highpass, 15, 0.f, this->getSampleRateInv());
         DCBlocker.template retainCoeffForBlock<VFXConfig::blockSize>();
     }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<ThreeOpPhaseMod> pitch)
     {
         auto fp2{220.f}, fp3{220.f};
 
@@ -195,7 +195,7 @@ template <typename VFXConfig> struct ThreeOpPhaseMod : core::VoiceEffectTemplate
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<ThreeOpPhaseMod> pitch)
     {
         namespace mech = sst::basic_blocks::mechanics;
 
@@ -242,7 +242,8 @@ template <typename VFXConfig> struct ThreeOpPhaseMod : core::VoiceEffectTemplate
         DCBlocker.processBlock<VFXConfig::blockSize>(dataoutL, dataoutR, dataoutL, dataoutR);
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout,
+                           core::Pitch<ThreeOpPhaseMod> pitch)
     {
         namespace mech = sst::basic_blocks::mechanics;
 

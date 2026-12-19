@@ -76,7 +76,7 @@ template <typename VFXConfig> struct LiftedDelay : core::VoiceEffectTemplateBase
     size_t silentSamplesLength() { return helper.busFX->silentSamplesLength(); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<LiftedDelay> pitch)
     {
         setupValues();
         mech::copy_from_to<VFXConfig::blockSize>(datainL, dataoutL);

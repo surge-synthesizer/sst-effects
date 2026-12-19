@@ -69,7 +69,7 @@ template <typename VFXConfig> struct LiftedReverb2 : core::VoiceEffectTemplateBa
         helper.valuesForFX[reverb2_t::rev2_mix] = 1.f;
     }
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<LiftedReverb2> pitch)
     {
         setupValues();
         mech::copy_from_to<VFXConfig::blockSize>(datainL, dataoutL);

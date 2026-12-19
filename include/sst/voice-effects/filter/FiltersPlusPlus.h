@@ -648,7 +648,8 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
         }
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout,
+                           core::Pitch<FiltersPlusPlus> pitch)
     {
         setCoeffs<true, true>(pitch);
 
@@ -682,7 +683,7 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<FiltersPlusPlus> pitch)
     {
         if (this->getIntParam(ipStereo) > 0)
             setCoeffs<false, false>(pitch);
@@ -724,7 +725,7 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
     }
 
     void processMonoToStereo(const float *const datain, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<FiltersPlusPlus> pitch)
     {
         processStereo(datain, datain, dataoutL, dataoutR, pitch);
     }

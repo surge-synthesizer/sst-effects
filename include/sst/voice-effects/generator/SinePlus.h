@@ -173,7 +173,7 @@ struct SinePlus : core::VoiceEffectTemplateBase<VFXConfig>
         pitchLagB.setRateInMilliseconds(1000.f, this->getSampleRate(), 1.0 / VFXConfig::blockSize);
     }
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<SinePlus> pitch)
     {
         auto freq = this->getFloatParam(fpBaseFrequency) + pitch * keytrackOn;
         if (this->getIntParam(ipQuantA))
@@ -320,7 +320,7 @@ struct SinePlus : core::VoiceEffectTemplateBase<VFXConfig>
                                  this->getSampleRateInv());
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout, core::Pitch<SinePlus> pitch)
     {
         if constexpr (forDisplay)
         {
@@ -333,7 +333,7 @@ struct SinePlus : core::VoiceEffectTemplateBase<VFXConfig>
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<SinePlus> pitch)
     {
         if constexpr (forDisplay)
         {
@@ -353,7 +353,7 @@ struct SinePlus : core::VoiceEffectTemplateBase<VFXConfig>
     }
 
     void processMonoToStereo(const float *const datain, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<SinePlus> pitch)
     {
         if constexpr (forDisplay)
         {

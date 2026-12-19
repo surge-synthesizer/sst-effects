@@ -75,7 +75,7 @@ template <typename VFXConfig> struct EqGraphic6Band : core::VoiceEffectTemplateB
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<EqGraphic6Band> pitch)
     {
         calc_coeffs();
         sst::basic_blocks::mechanics::copy_from_to<VFXConfig::blockSize>(datainL, dataoutL);
@@ -88,7 +88,8 @@ template <typename VFXConfig> struct EqGraphic6Band : core::VoiceEffectTemplateB
         }
     }
 
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL,
+                           core::Pitch<EqGraphic6Band> pitch)
     {
         calc_coeffs();
         sst::basic_blocks::mechanics::copy_from_to<VFXConfig::blockSize>(datainL, dataoutL);

@@ -462,7 +462,7 @@ template <typename VFXConfig> struct Tremolo : core::VoiceEffectTemplateBase<VFX
      This first one gets called if incoming audio is Stereo...
     */
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<Tremolo> pitch)
     {
         if (this->getIntParam(ipHarmonic))
         {
@@ -478,7 +478,7 @@ template <typename VFXConfig> struct Tremolo : core::VoiceEffectTemplateBase<VFX
     }
 
     // ...this second one if incoming audio is Mono...
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL, core::Pitch<Tremolo> pitch)
     {
         if (this->getIntParam(ipHarmonic))
         {
@@ -494,7 +494,7 @@ template <typename VFXConfig> struct Tremolo : core::VoiceEffectTemplateBase<VFX
 
     // ...and this last one if the input is Mono, but the user asked for stereo modulation.
     void processMonoToStereo(const float *const datainL, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<Tremolo> pitch)
     {
         // which in turn simply copies the mono audio and calls the stereo one with the copies.
         processStereo(datainL, datainL, dataoutL, dataoutR, pitch);

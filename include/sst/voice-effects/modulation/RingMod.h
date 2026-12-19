@@ -88,11 +88,11 @@ template <typename VFXConfig> struct RingMod : core::VoiceEffectTemplateBase<VFX
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<RingMod> pitch)
     {
         namespace mech = sst::basic_blocks::mechanics;
 
-        auto pt = this->getFloatParam(fpCarrierFrequency) + (keytrackOn ? pitch : 0);
+        auto pt = this->getFloatParam(fpCarrierFrequency) + (keytrackOn ? (float)pitch : 0.f);
 
         qosc.setRate(440.0 * 2 * M_PI * this->note_to_pitch_ignoring_tuning(pt) *
                      this->getSampleRateInv());
@@ -106,10 +106,10 @@ template <typename VFXConfig> struct RingMod : core::VoiceEffectTemplateBase<VFX
         }
     }
 
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL, core::Pitch<RingMod> pitch)
     {
         namespace mech = sst::basic_blocks::mechanics;
-        auto pt = this->getFloatParam(fpCarrierFrequency) + (keytrackOn ? pitch : 0);
+        auto pt = this->getFloatParam(fpCarrierFrequency) + (keytrackOn ? (float)pitch : 0.f);
 
         qosc.setRate(440.0 * 2 * M_PI * this->note_to_pitch_ignoring_tuning(pt) *
                      this->getSampleRateInv());

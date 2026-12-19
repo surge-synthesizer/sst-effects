@@ -100,7 +100,7 @@ template <typename VFXConfig> struct TreeMonster : core::VoiceEffectTemplateBase
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<TreeMonster> pitch)
     {
         coreProc.processWithoutMixOrWith(datainL, datainR, dataoutL, dataoutR);
     }

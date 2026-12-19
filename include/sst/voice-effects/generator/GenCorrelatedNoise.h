@@ -114,7 +114,7 @@ struct GenCorrelatedNoise
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<GenCorrelatedNoise> pitch)
     {
         auto isStereo = this->getIntParam(ipStereo) != 0;
         if (!isStereo)
@@ -155,7 +155,8 @@ struct GenCorrelatedNoise
         mLevelLerp.multiply_2_blocks(dataoutL, dataoutR);
     }
 
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL,
+                           core::Pitch<GenCorrelatedNoise> pitch)
     {
         auto levT = std::clamp(this->getFloatParam(fpLevel), 0.f, 1.f);
         levT = levT * levT * levT;
@@ -178,7 +179,7 @@ struct GenCorrelatedNoise
     }
 
     void processMonoToStereo(const float *const datainL, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<GenCorrelatedNoise> pitch)
     {
         processStereo(datainL, datainL, dataoutL, dataoutR, pitch);
     }

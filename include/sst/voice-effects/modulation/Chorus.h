@@ -344,7 +344,7 @@ template <typename VFXConfig> struct Chorus : core::VoiceEffectTemplateBase<VFXC
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<Chorus> pitch)
     {
         // a very rare case where [&] is appropriate, binding the entire argument set for one call
         lineSupport[0].dispatch(lineSize(), [&](auto N) {
@@ -356,12 +356,12 @@ template <typename VFXConfig> struct Chorus : core::VoiceEffectTemplateBase<VFXC
     }
 
     void processMonoToStereo(const float *const datain, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<Chorus> pitch)
     {
         processStereo(datain, datain, dataoutL, dataoutR, pitch);
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout, core::Pitch<Chorus> pitch)
     {
         lineSupport[0].dispatch(lineSize(), [&](auto N) {
             auto *line = lineSupport[0].template getLinePointer<N>();

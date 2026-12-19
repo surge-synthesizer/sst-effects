@@ -330,19 +330,20 @@ struct EllipticBlepWaveforms : core::VoiceEffectTemplateBase<VFXConfig>
         }
     }
 
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL,
+                           core::Pitch<EllipticBlepWaveforms> pitch)
     {
         uniPanValid = false;
         processTo<false>(dataoutL, nullptr, pitch);
     }
     void processMonoToStereo(const float *const datainL, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<EllipticBlepWaveforms> pitch)
     {
         processTo<true>(dataoutL, dataoutR, pitch);
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<EllipticBlepWaveforms> pitch)
     {
         processTo<true>(dataoutL, dataoutR, pitch);
     }

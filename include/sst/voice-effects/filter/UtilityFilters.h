@@ -169,7 +169,7 @@ template <typename VFXConfig> struct UtilityFilters : core::VoiceEffectTemplateB
             f.init();
         }
     }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<UtilityFilters> pitch)
     {
         float freqs[4];
         freqs[0] = this->getFloatParam(fpHPFreq) + pitch * keytrackOn;
@@ -266,7 +266,7 @@ template <typename VFXConfig> struct UtilityFilters : core::VoiceEffectTemplateB
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<UtilityFilters> pitch)
     {
         setCoeffs(pitch);
 
@@ -285,7 +285,8 @@ template <typename VFXConfig> struct UtilityFilters : core::VoiceEffectTemplateB
         }
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout,
+                           core::Pitch<UtilityFilters> pitch)
     {
         setCoeffs(pitch);
 
