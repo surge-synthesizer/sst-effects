@@ -193,7 +193,11 @@ struct Delay : core::EffectTemplateBase<FXConfig>
             return pmd().withType(basic_blocks::params::ParamMetaData::NONE);
 
         case dly_mix:
-            return pmd().withName("Mix").asPercent().withDefault(0.5f);
+            return pmd()
+                .withName("Mix")
+                .withFeature(pf::role(pf::Role::MIX))
+                .asPercent()
+                .withDefault(0.5f);
         case dly_width:
             return this->getWidthParam();
         }

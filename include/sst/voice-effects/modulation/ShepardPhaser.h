@@ -69,9 +69,14 @@ template <typename VFXConfig> struct ShepardPhaser : core::VoiceEffectTemplateBa
         switch (idx)
         {
         case fpResonance:
-            return pmd().asPercent().withDefault(1.0f).withName("Resonance");
+            return pmd()
+                .asPercent()
+                .withDefault(1.0f)
+                .withName("Resonance")
+                .withFeature(pf::role(pf::Role::RESONANCE));
         case fpRate:
-            return pmd().asLfoRate(-7, 3).withDefault(0).withName("Rate");
+            return pmd().asLfoRate(-7, 3).withDefault(0).withName("Rate").withFeature(
+                pf::role(pf::Role::RATE));
         case fpStartFreq:
             return pmd()
                 .asAudibleFrequency()
@@ -95,7 +100,7 @@ template <typename VFXConfig> struct ShepardPhaser : core::VoiceEffectTemplateBa
         switch (idx)
         {
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
         case ipPeaks:
             return pmd()
                 .asInt()

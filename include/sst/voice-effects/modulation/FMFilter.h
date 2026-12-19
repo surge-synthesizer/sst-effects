@@ -65,6 +65,7 @@ template <typename VFXConfig> struct FMFilter : core::VoiceEffectTemplateBase<VF
                     .asFloat()
                     .withRange(-48, 96)
                     .withName(std::string("Cutoff Offset") + (stereo ? " L" : ""))
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName(std::string("Cutoff") + (stereo ? " L" : ""))
                     .withDefault(0)
                     .withSemitoneFormatting();
@@ -72,6 +73,7 @@ template <typename VFXConfig> struct FMFilter : core::VoiceEffectTemplateBase<VF
             return pmd()
                 .asAudibleFrequency()
                 .withName(std::string("Cutoff") + (stereo ? " L" : ""))
+                .withFeature(pf::role(pf::Role::FREQUENCY))
                 .withDefault(0);
         case fpFreqR:
             if (keytrackOn)
@@ -80,19 +82,29 @@ template <typename VFXConfig> struct FMFilter : core::VoiceEffectTemplateBase<VF
                     .asFloat()
                     .withRange(-48, 96)
                     .withName(!stereo ? std::string() : "Cutoff Offset R")
+                    .withFeature(pf::role(pf::Role::FREQUENCY_SECONDARY))
                     .withShortName(!stereo ? std::string() : "Cutoff R")
                     .withDefault(0)
                     .withSemitoneFormatting();
             }
-            return pmd().asAudibleFrequency().withName(!stereo ? std::string() : "Cutoff R");
+            return pmd()
+                .asAudibleFrequency()
+                .withName(!stereo ? std::string() : "Cutoff R")
+                .withFeature(pf::role(pf::Role::FREQUENCY_SECONDARY));
         case fpDepth:
-            return pmd().asPercent().withRange(0.f, 1.f).withDefault(0.f).withName("FM Depth");
+            return pmd()
+                .asPercent()
+                .withRange(0.f, 1.f)
+                .withDefault(0.f)
+                .withName("FM Depth")
+                .withFeature(pf::role(pf::Role::DEPTH));
         case fpRes:
             return pmd()
                 .asFloat()
                 .withRange(0.f, 1.f)
                 .withDefault(0.7f)
                 .withName("Resonance")
+                .withFeature(pf::role(pf::Role::RESONANCE))
                 .withDimensionlessFormatting();
         case fpModFreq:
             return pmd()
@@ -115,7 +127,7 @@ template <typename VFXConfig> struct FMFilter : core::VoiceEffectTemplateBase<VF
         switch (idx)
         {
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
 
         case ipMode:
             return pmd()

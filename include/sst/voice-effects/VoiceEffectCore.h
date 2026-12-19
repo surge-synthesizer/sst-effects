@@ -31,12 +31,18 @@
 #include "sst/basic-blocks/dsp/BlockInterpolators.h"
 #include "sst/filters/BiquadFilter.h"
 #include "sst/filters/CytomicSVF.h"
+#include "sst/effects-shared/ParamFeatures.h"
 
 #include <type_traits>
 #include <concepts>
 #include <cstdint>
 
 static_assert(__cplusplus >= 202002L, "Surge team libraries have moved to C++ 20");
+
+namespace sst::voice_effects
+{
+namespace pf = sst::effects_shared::param_features;
+}
 
 namespace sst::voice_effects::core
 {

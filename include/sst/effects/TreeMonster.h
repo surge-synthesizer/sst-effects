@@ -104,9 +104,11 @@ struct TreeMonster
         case parent_t::tm_ring_mix:
             return pmd().asPercent().withDefault(0.5f).withName("Ring Modulation");
         case parent_t::tm_width:
-            return pmd().asPercentBipolar().withName("Width");
+            return pmd().asPercentBipolar().withName("Width").withFeature(
+                pf::role(pf::Role::WIDTH));
         case parent_t::tm_mix:
-            return pmd().asPercent().withDefault(1.f).withName("Mix");
+            return pmd().asPercent().withDefault(1.f).withName("Mix").withFeature(
+                pf::role(pf::Role::MIX));
         case parent_t::tm_lp:
             return pmd().asAudibleFrequency().deactivatable(true).withName("Low Cut");
         case parent_t::tm_hp:

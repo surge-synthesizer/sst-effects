@@ -68,11 +68,11 @@ template <typename VFXConfig> struct WaveShaper : core::VoiceEffectTemplateBase<
         switch ((WaveShaperFloatParams)idx)
         {
         case WaveShaperFloatParams::drive:
-            return pmd().asDecibel().withName("Drive");
+            return pmd().asDecibel().withName("Drive").withFeature(pf::role(pf::Role::DRIVE));
         case WaveShaperFloatParams::bias:
             return pmd().asPercentBipolar().withName("Bias");
         case WaveShaperFloatParams::postgain:
-            return pmd().asLinearDecibel().withName("Level");
+            return pmd().asLinearDecibel().withName("Level").withFeature(pf::role(pf::Role::LEVEL));
         case WaveShaperFloatParams::highpass:
             if (keytrackOn)
             {

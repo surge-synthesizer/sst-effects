@@ -326,7 +326,11 @@ fxdata->p[ph_mod_rate].deactivated = false;
         case ph_stereo:
             return pmd().asPercent().withName("Stereo").withDefault(0);
         case ph_mix:
-            return pmd().asPercent().withName("Mix").withDefault(0.5);
+            return pmd()
+                .asPercent()
+                .withName("Mix")
+                .withFeature(pf::role(pf::Role::MIX))
+                .withDefault(0.5);
         case ph_width:
             return this->getWidthParam();
         case ph_tone:

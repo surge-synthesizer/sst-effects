@@ -77,6 +77,7 @@ if (${SST_EFFECTS_BUILD_TESTS})
             tests/concrete-runs.cpp
             tests/sfinae-test.cpp
             tests/tail-estimate.cpp
+            tests/param-features.cpp
             )
 
     if (MSVC)

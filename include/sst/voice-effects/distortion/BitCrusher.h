@@ -87,13 +87,20 @@ template <typename VFXConfig> struct BitCrusher : core::VoiceEffectTemplateBase<
                     .asFloat()
                     .withRange(-48, 96)
                     .withName("Cutoff Offset")
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName("Cutoff")
                     .withDefault(96)
                     .withSemitoneFormatting();
             }
-            return pmd().asAudibleFrequency().withName("Cutoff");
+            return pmd().asAudibleFrequency().withName("Cutoff").withFeature(
+                pf::role(pf::Role::FREQUENCY));
         case fpResonance:
-            return pmd().asPercent().withName("Resonance").withShortName("Reso").withDefault(0.5f);
+            return pmd()
+                .asPercent()
+                .withName("Resonance")
+                .withFeature(pf::role(pf::Role::RESONANCE))
+                .withShortName("Reso")
+                .withDefault(0.5f);
         default:
             break;
         }

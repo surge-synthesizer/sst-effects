@@ -70,16 +70,20 @@ template <typename VFXConfig> struct Tremolo : core::VoiceEffectTemplateBase<VFX
         switch (idx)
         {
         case fpVolume:
-            return pmd().asLinearDecibel(-60.f, 12.f).withName("Volume");
+            return pmd()
+                .asLinearDecibel(-60.f, 12.f)
+                .withName("Volume")
+                .withFeature(pf::role(pf::Role::LEVEL));
         case fpRate:
-            return pmd().asLfoRate(-3, 4).withName("Rate");
+            return pmd().asLfoRate(-3, 4).withName("Rate").withFeature(pf::role(pf::Role::RATE));
         case fpDepth:
             return pmd()
                 .asFloat()
                 .withRange(0.f, 1.f)
                 .withDefault(.5f)
                 .withLinearScaleFormatting("%", 100.f)
-                .withName("Depth");
+                .withName("Depth")
+                .withFeature(pf::role(pf::Role::DEPTH));
         case fpCrossover:
             if (keytrackOn)
             {
@@ -101,7 +105,7 @@ template <typename VFXConfig> struct Tremolo : core::VoiceEffectTemplateBase<VFX
         switch (idx)
         {
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
         case ipShape:
             return pmd()
                 .asInt()

@@ -59,7 +59,7 @@ struct StereoTool : core::VoiceEffectTemplateBase<VFXConfig>,
         switch (idx)
         {
         case fpInputPan:
-            return pmd().asPan().withName("Input Pan");
+            return pmd().asPan().withName("Input Pan").withFeature(pf::role(pf::Role::PAN));
         case fpRotation:
             return pmd()
                 .asFloat()

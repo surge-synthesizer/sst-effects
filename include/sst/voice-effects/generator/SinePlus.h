@@ -79,9 +79,14 @@ struct SinePlus : core::VoiceEffectTemplateBase<VFXConfig>
                     .withRange(-48, 48)
                     .withDefault(0)
                     .withSemitoneFormatting()
-                    .withName("Tune");
+                    .withName("Tune")
+                    .withFeature(pf::role(pf::Role::PITCH));
             }
-            return pmd().asAudibleFrequency().withName("Frequency").withShortName("Tune");
+            return pmd()
+                .asAudibleFrequency()
+                .withName("Frequency")
+                .withFeature(pf::role(pf::Role::PITCH))
+                .withShortName("Tune");
         case fpOffsetA:
             if (quantA)
             {
@@ -129,7 +134,8 @@ struct SinePlus : core::VoiceEffectTemplateBase<VFXConfig>
                 .withName("Overtone A<>B Blend")
                 .withShortName("A<>B");
         case fpLevel:
-            return pmd().asCubicDecibelAttenuation().withDefault(1.f).withName("Level");
+            return pmd().asCubicDecibelAttenuation().withDefault(1.f).withName("Level").withFeature(
+                pf::role(pf::Role::LEVEL));
         }
 
         return pmd().withName("Error");
@@ -154,7 +160,7 @@ struct SinePlus : core::VoiceEffectTemplateBase<VFXConfig>
                 .withDefault(true)
                 .withName("Harmonic Quantize B");
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
         }
 
         return pmd().withName("Error");

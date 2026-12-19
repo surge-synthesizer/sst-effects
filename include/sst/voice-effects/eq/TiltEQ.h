@@ -64,18 +64,23 @@ template <typename VFXConfig> struct TiltEQ : core::VoiceEffectTemplateBase<VFXC
                     .asFloat()
                     .withRange(-48, 96)
                     .withName("Frequency Offset")
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName("Frequency")
                     .withDefault(24)
                     .withSemitoneFormatting();
             }
-            return pmd().asAudibleFrequency().withName("Frequency");
+            return pmd()
+                .asAudibleFrequency()
+                .withName("Frequency")
+                .withFeature(pf::role(pf::Role::FREQUENCY));
         case fpTilt:
             return pmd()
                 .asFloat()
                 .withRange(-18, 18)
                 .withDefault(0)
                 .withLinearScaleFormatting("db")
-                .withName("Tilt");
+                .withName("Tilt")
+                .withFeature(pf::role(pf::Role::COLOUR));
         }
         return pmd().asFloat().withName("Error");
     }
