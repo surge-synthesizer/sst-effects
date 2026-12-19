@@ -107,7 +107,7 @@ template <typename VFXConfig> struct PhaseMod : core::VoiceEffectTemplateBase<VF
     }
 
     void initVoiceEffect() { lpf.init(); }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<PhaseMod> pitch)
     {
         auto freq = this->getFloatParam(fpTranspose) + pitch * keytrackOn;
         omegaLerp.set_target_instant(440 * this->note_to_pitch_ignoring_tuning(freq) * M_PI_2 *
@@ -116,7 +116,7 @@ template <typename VFXConfig> struct PhaseMod : core::VoiceEffectTemplateBase<VF
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<PhaseMod> pitch)
     {
         namespace sdsp = sst::basic_blocks::dsp;
         namespace mech = sst::basic_blocks::mechanics;
@@ -188,7 +188,7 @@ template <typename VFXConfig> struct PhaseMod : core::VoiceEffectTemplateBase<VF
         postGainLerp.multiply_2_blocks(dataoutL, dataoutR);
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout, core::Pitch<PhaseMod> pitch)
     {
         namespace sdsp = sst::basic_blocks::dsp;
         namespace mech = sst::basic_blocks::mechanics;

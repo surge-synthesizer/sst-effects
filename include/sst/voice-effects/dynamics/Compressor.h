@@ -169,7 +169,7 @@ template <typename VFXConfig> struct Compressor : core::VoiceEffectTemplateBase<
         RA.reset();
         ballistics.setSampleRate(this->getSampleRate());
     }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<Compressor> pitch)
     {
         float freq = 440 * this->note_to_pitch_ignoring_tuning(this->getFloatParam(fpSCTiltFreq) +
                                                                pitch * keytrackOn);
@@ -187,7 +187,7 @@ template <typename VFXConfig> struct Compressor : core::VoiceEffectTemplateBase<
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<Compressor> pitch)
     {
         auto makeup = this->dbToLinear(this->getFloatParam(fpMakeUp));
         gainLerp.set_target(makeup);
@@ -233,7 +233,7 @@ template <typename VFXConfig> struct Compressor : core::VoiceEffectTemplateBase<
         gainLerp.multiply_2_blocks(dataoutL, dataoutR);
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout, core::Pitch<Compressor> pitch)
     {
         auto makeup = this->dbToLinear(this->getFloatParam(fpMakeUp));
         gainLerp.set_target(makeup);

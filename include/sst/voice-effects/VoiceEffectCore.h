@@ -55,6 +55,36 @@ enum struct StreamingFlags : uint32_t
     IS_KEYTRACKED = 1 << 2
 };
 
+template <typename FX>
+concept Keytrackable = requires(FX &f, const FX &cf, bool b) {
+    { f.enableKeytrack(b) } -> std::same_as<bool>;
+    { cf.getKeytrack() } -> std::same_as<bool>;
+};
+
+// only a keytrackable effect can read pitch, so hosts can treat keytrack as "uses pitch"
+template <typename FX> struct Pitch
+{
+    Pitch(float f) : v(f) {}
+
+    operator float() const
+        requires Keytrackable<FX>
+    {
+        return v;
+    }
+
+    operator float() const
+        requires(!Keytrackable<FX>)
+    {
+        static_assert(Keytrackable<FX>,
+                      "This effect reads pitch but does not support keytrack. Add "
+                      "enableKeytrack(bool) and getKeytrack() const, or stop reading pitch.");
+        return 0.f;
+    }
+
+  private:
+    float v;
+};
+
 // Concept to validate a Voice Effect configuration type for VoiceEffectTemplateBase
 template <typename C>
 concept VoiceEffectConfig = requires {

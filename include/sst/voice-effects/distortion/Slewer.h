@@ -127,7 +127,7 @@ template <typename VFXConfig> struct Slewer : core::VoiceEffectTemplateBase<VFXC
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<Slewer> pitch)
     {
         calc_coeffs();
         float rate alignas(16)[VFXConfig::blockSize];
@@ -153,7 +153,7 @@ template <typename VFXConfig> struct Slewer : core::VoiceEffectTemplateBase<VFXC
         bq[1].process_block_to(dataoutL, dataoutR, dataoutL, dataoutR);
     }
 
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL, core::Pitch<Slewer> pitch)
     {
         calc_coeffs();
         float rate alignas(16)[VFXConfig::blockSize];

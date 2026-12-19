@@ -122,7 +122,7 @@ template <typename VFXConfig> struct Widener : core::VoiceEffectTemplateBase<VFX
 
     template <typename Line>
     void processOntoLine(Line *line, const float *const datainL, const float *const datainR,
-                         float *dataoutL, float *dataoutR, float pitch)
+                         float *dataoutL, float *dataoutR)
     {
         namespace mech = sst::basic_blocks::mechanics;
         namespace sdsp = sst::basic_blocks::dsp;
@@ -158,17 +158,17 @@ template <typename VFXConfig> struct Widener : core::VoiceEffectTemplateBase<VFX
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<Widener> pitch)
     {
         if (isShort)
         {
             processOntoLine(lineSupport.getLinePointer<shortLineSize>(), datainL, datainR, dataoutL,
-                            dataoutR, pitch);
+                            dataoutR);
         }
         else
         {
             processOntoLine(lineSupport.getLinePointer<longLineSize>(), datainL, datainR, dataoutL,
-                            dataoutR, pitch);
+                            dataoutR);
         }
     }
 

@@ -285,7 +285,7 @@ template <typename VFXConfig> struct ShortDelay : core::VoiceEffectTemplateBase<
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<ShortDelay> pitch)
     {
         // a very rare case where [&] is appropriate, binding the entire argument set for one call
         lineSupport[0].dispatch(lineSize(), [&](auto N) {
@@ -297,12 +297,12 @@ template <typename VFXConfig> struct ShortDelay : core::VoiceEffectTemplateBase<
     }
 
     void processMonoToStereo(const float *const datain, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<ShortDelay> pitch)
     {
         processStereo(datain, datain, dataoutL, dataoutR, pitch);
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout, core::Pitch<ShortDelay> pitch)
     {
         lineSupport[0].dispatch(lineSize(), [&](auto N) {
             auto *line = lineSupport[0].template getLinePointer<N>();

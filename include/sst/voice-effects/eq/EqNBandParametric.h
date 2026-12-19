@@ -102,7 +102,7 @@ struct EqNBandParametric : core::VoiceEffectTemplateBase<VFXConfig>
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<EqNBandParametric> pitch)
     {
         calc_coeffs();
         auto *inL = datainL;
@@ -115,7 +115,8 @@ struct EqNBandParametric : core::VoiceEffectTemplateBase<VFXConfig>
         }
     }
 
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL,
+                           core::Pitch<EqNBandParametric> pitch)
     {
         calc_coeffs();
         auto *inL = datainL;

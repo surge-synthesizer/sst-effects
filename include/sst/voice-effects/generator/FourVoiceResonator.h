@@ -218,7 +218,7 @@ template <typename VFXConfig> struct FourVoiceResonator : core::VoiceEffectTempl
             LPfilter.copyCoefficientsFromVoiceToVoice(0, i);
         }
     }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<FourVoiceResonator> pitch)
     {
         float p = this->getFloatParam(fpRoot) + (pitch * keytrackOn);
         while (p < -36)
@@ -372,7 +372,7 @@ template <typename VFXConfig> struct FourVoiceResonator : core::VoiceEffectTempl
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<FourVoiceResonator> pitch)
     {
         voices.dispatch(lineSize(), [&](auto N) {
             auto *lines = voices.template getLinePointer<N>();
@@ -381,7 +381,7 @@ template <typename VFXConfig> struct FourVoiceResonator : core::VoiceEffectTempl
     }
 
     void processMonoToStereo(const float *const datain, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<FourVoiceResonator> pitch)
     {
         namespace mech = sst::basic_blocks::mechanics;
 
@@ -392,7 +392,8 @@ template <typename VFXConfig> struct FourVoiceResonator : core::VoiceEffectTempl
         processStereo(dataInv, datain, dataoutL, dataoutR, pitch);
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout,
+                           core::Pitch<FourVoiceResonator> pitch)
     {
         voices.dispatch(lineSize(), [&](auto N) {
             auto *lines = voices.template getLinePointer<N>();

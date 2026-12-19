@@ -19,6 +19,9 @@
  */
 
 #include <set>
+#include <cstring>
+#include <tuple>
+#include <vector>
 #include "catch2.hpp"
 #include "sst/basic-blocks/dsp/RNG.h"
 
@@ -87,6 +90,7 @@ struct VTestConfig
     {
         std::array<float, 256> fb{};
         std::array<int, 256> ib{};
+        double samplerate{48000.0}; // SimpleLFO reads this
     };
     static constexpr int blockSize{16};
     static void setFloatParam(BaseClass *b, int i, float f) { b->fb[i] = f; }
@@ -95,8 +99,8 @@ struct VTestConfig
     static void setIntParam(BaseClass *b, int i, int v) { b->ib[i] = v; }
     static int getIntParam(const BaseClass *b, int i) { return b->ib[i]; }
 
-    static float dbToLinear(const BaseClass *, float f) { return 1.f; }
-    static float equalNoteToPitch(const BaseClass *, float f) { return pow(2.f, (f + 69) / 12.f); }
+    static float dbToLinear(const BaseClass *, float f) { return std::pow(10.f, f / 20.f); }
+    static float equalNoteToPitch(const BaseClass *, float f) { return pow(2.f, f / 12.f); }
     static float getSampleRate(const BaseClass *) { return 48000.f; }
     static float getSampleRateInv(const BaseClass *) { return 1.0 / 48000.f; }
 
@@ -105,11 +109,161 @@ struct VTestConfig
     static uint8_t *checkoutBlock(BaseClass *, size_t s) { return (uint8_t *)malloc(s); }
     static void returnBlock(BaseClass *, uint8_t *p, size_t) { free(p); }
 };
+namespace sve = sst::voice_effects;
+
+// where the defaults leave pitch inaudible, set params that let it be heard
+template <typename T> void engagePitch(T &) {}
+template <typename C> void engagePitch(sve::dynamics::Compressor<C> &fx)
+{
+    using fx_t = sve::dynamics::Compressor<C>;
+    fx.setFloatParam(fx_t::fpThreshold, -24.f);
+    fx.setFloatParam(fx_t::fpSCTiltAmt, 12.f);
+}
+template <typename C> void engagePitch(sve::eq::TiltEQ<C> &fx)
+{
+    fx.setFloatParam(sve::eq::TiltEQ<C>::fpTilt, 12.f);
+}
+template <typename C> void engagePitch(sve::generator::ThreeOpPhaseMod<C> &fx)
+{
+    fx.setFloatParam(sve::generator::ThreeOpPhaseMod<C>::fpLevel2, 1.f);
+}
+template <typename C> void engagePitch(sve::modulation::FMFilter<C> &fx)
+{
+    fx.setFloatParam(sve::modulation::FMFilter<C>::fpDepth, 0.5f);
+}
+template <typename C> void engagePitch(sve::modulation::Tremolo<C> &fx)
+{
+    fx.setIntParam(sve::modulation::Tremolo<C>::ipHarmonic, 1);
+}
+
+// fm modulator follows pitch with keytrack off; under review in shortcircuit-xt#2803
+template <typename T> constexpr bool pitchSilentWithoutKeytrack{true};
+template <typename C>
+constexpr bool pitchSilentWithoutKeytrack<sve::modulation::FMFilter<C>>{false};
+
 template <typename T> struct VTester
 {
+    using pitch_t = sst::voice_effects::core::Pitch<T>;
+    static constexpr int bs{VTestConfig::blockSize};
+
+    // declaring float would let an effect read pitch without keytrack
+    static void checkPitchSignatures()
+    {
+        static_assert(std::is_same_v<decltype(&T::processStereo),
+                                     void (T::*)(const float *const, const float *const, float *,
+                                                 float *, pitch_t)>);
+        if constexpr (requires { &T::processMonoToMono; })
+            static_assert(std::is_same_v<decltype(&T::processMonoToMono),
+                                         void (T::*)(const float *const, float *, pitch_t)>);
+        if constexpr (requires { &T::processMonoToStereo; })
+            static_assert(
+                std::is_same_v<decltype(&T::processMonoToStereo),
+                               void (T::*)(const float *const, float *, float *, pitch_t)>);
+        if constexpr (requires { &T::initVoiceEffectPitch; })
+            static_assert(std::is_same_v<decltype(&T::initVoiceEffectPitch), void (T::*)(pitch_t)>);
+    }
+
+    enum Variant
+    {
+        STEREO,
+        MONO_TO_MONO,
+        MONO_TO_STEREO
+    };
+
+    // args by value so each run gets the same rng state
+    template <typename Tup>
+    static std::vector<float> render(Tup args, Variant v, bool keytrack, float pitch)
+    {
+        auto fx = std::apply([](auto &...a) { return std::make_unique<T>(a...); }, args);
+        if constexpr (sst::voice_effects::core::Keytrackable<T>)
+            fx->enableKeytrack(keytrack);
+        fx->initVoiceEffectParams();
+        engagePitch(*fx);
+        if constexpr (requires { fx->initVoiceEffect(); })
+            fx->initVoiceEffect();
+        if constexpr (requires { &T::initVoiceEffectPitch; })
+            fx->initVoiceEffectPitch(pitch);
+
+        float inL alignas(16)[bs], inR alignas(16)[bs], outL alignas(16)[bs], outR alignas(16)[bs];
+        std::vector<float> res;
+        float phase{0.f};
+        for (int b = 0; b < 200; ++b)
+        {
+            for (int s = 0; s < bs; ++s)
+            {
+                inL[s] = 0.6f * (phase * 2 - 1);
+                inR[s] = 0.57f * (phase > 0.7f ? 1 : -1);
+                phase += 1.f / 317.4f;
+                if (phase > 1)
+                    phase -= 1;
+            }
+            std::fill(outL, outL + bs, 0.f);
+            std::fill(outR, outR + bs, 0.f);
+            switch (v)
+            {
+            case STEREO:
+                fx->processStereo(inL, inR, outL, outR, pitch);
+                break;
+            case MONO_TO_MONO:
+                if constexpr (requires { &T::processMonoToMono; })
+                    fx->processMonoToMono(inL, outL, pitch);
+                break;
+            case MONO_TO_STEREO:
+                if constexpr (requires { &T::processMonoToStereo; })
+                    fx->processMonoToStereo(inL, outL, outR, pitch);
+                break;
+            }
+            res.insert(res.end(), outL, outL + bs);
+            res.insert(res.end(), outR, outR + bs);
+        }
+        return res;
+    }
+
+    static bool sameBits(const std::vector<float> &a, const std::vector<float> &b)
+    {
+        return a.size() == b.size() &&
+               std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) == 0;
+    }
+
+    template <typename Tup> static void checkPitchFollowsKeytrack(const Tup &args)
+    {
+        constexpr bool kt = sst::voice_effects::core::Keytrackable<T>;
+        std::vector<Variant> variants{STEREO};
+        if constexpr (requires { &T::processMonoToMono; })
+            variants.push_back(MONO_TO_MONO);
+        if constexpr (requires { &T::processMonoToStereo; })
+            variants.push_back(MONO_TO_STEREO);
+
+        // both directions, since a default can sit at either end of its range
+        bool anyDiffers{false};
+        for (auto v : variants)
+        {
+            INFO("Variant " << (int)v);
+            if constexpr (pitchSilentWithoutKeytrack<T>)
+            {
+                auto mid = render(args, v, false, 0.f);
+                CHECK(sameBits(mid, render(args, v, false, 24.f)));
+                CHECK(sameBits(mid, render(args, v, false, -24.f)));
+            }
+
+            if constexpr (kt)
+            {
+                auto kmid = render(args, v, true, 0.f);
+                anyDiffers = anyDiffers || !sameBits(kmid, render(args, v, true, 24.f)) ||
+                             !sameBits(kmid, render(args, v, true, -24.f));
+            }
+        }
+        if constexpr (kt)
+            CHECK(anyDiffers);
+    }
+
     template <class... Args> static void TestVFX(Args &&...a)
     {
         INFO("Starting test with instantiation : " << T::displayName);
+        checkPitchSignatures();
+        auto args = std::tuple<std::decay_t<Args>...>(a...);
+        checkPitchFollowsKeytrack(args);
+
         auto fx = std::make_unique<T>(std::forward<Args>(a)...);
         REQUIRE(fx);
         fx->initVoiceEffectParams();
@@ -233,7 +387,9 @@ TEST_CASE("Can Create Voice FX")
     SECTION("3-op PM")
     {
         sst::basic_blocks::tables::TwoToTheXProvider t;
+        t.init();
         sst::basic_blocks::tables::SixSinesWaveProvider s(false);
+        s.setSampleRate(VTestConfig::getSampleRate(nullptr));
         VTester<sst::voice_effects::generator::ThreeOpPhaseMod<VTestConfig>>::TestVFX(t, s);
     }
     SECTION("Elliptic Blep Waveforms")

@@ -91,7 +91,7 @@ template <typename VFXConfig> struct TiltEQ : core::VoiceEffectTemplateBase<VFXC
         priorFreq = -9999.f;
         priorSlope = -9999.f;
     }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<TiltEQ> pitch)
     {
         float freq = 440 * this->note_to_pitch_ignoring_tuning(this->getFloatParam(fpFreq) +
                                                                pitch * keytrackOn);
@@ -100,13 +100,13 @@ template <typename VFXConfig> struct TiltEQ : core::VoiceEffectTemplateBase<VFXC
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<TiltEQ> pitch)
     {
         setCoeffs(pitch);
         tilter.template processBlock<VFXConfig::blockSize>(datainL, datainR, dataoutL, dataoutR);
     }
 
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL, core::Pitch<TiltEQ> pitch)
     {
         setCoeffs(pitch);
         tilter.template processBlock<VFXConfig::blockSize>(datainL, dataoutL);

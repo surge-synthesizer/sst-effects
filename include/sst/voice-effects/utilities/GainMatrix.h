@@ -78,7 +78,7 @@ template <typename VFXConfig> struct GainMatrix : core::VoiceEffectTemplateBase<
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<GainMatrix> pitch)
     {
 
         llLerp.set_target(this->getFloatParam(fpLeftToLeft));

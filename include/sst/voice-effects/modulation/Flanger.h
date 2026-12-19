@@ -203,7 +203,7 @@ template <typename VFXConfig> struct VoiceFlanger : core::VoiceEffectTemplateBas
             DCblocker.copyCoefficientsFromVoiceToVoice(0, i);
         }
     }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<VoiceFlanger> pitch)
     {
         float p = this->getFloatParam(fpRoot) + (pitch * keytrackOn);
         while (p < -24)
@@ -386,7 +386,7 @@ template <typename VFXConfig> struct VoiceFlanger : core::VoiceEffectTemplateBas
     }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<VoiceFlanger> pitch)
     {
         modLines.dispatch(lineSize(), [&](auto N) {
             auto *lines = modLines.template getLinePointer<N>();
@@ -395,7 +395,7 @@ template <typename VFXConfig> struct VoiceFlanger : core::VoiceEffectTemplateBas
     }
 
     void processMonoToStereo(const float *const datain, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<VoiceFlanger> pitch)
     {
         namespace mech = sst::basic_blocks::mechanics;
 
@@ -406,7 +406,8 @@ template <typename VFXConfig> struct VoiceFlanger : core::VoiceEffectTemplateBas
         processStereo(dataInv, datain, dataoutL, dataoutR, pitch);
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout,
+                           core::Pitch<VoiceFlanger> pitch)
     {
         modLines.dispatch(lineSize(), [&](auto N) {
             auto *lines = modLines.template getLinePointer<N>();

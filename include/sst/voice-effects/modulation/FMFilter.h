@@ -159,7 +159,7 @@ template <typename VFXConfig> struct FMFilter : core::VoiceEffectTemplateBase<VF
                           VFXConfig::getSampleRateInv(this), 0.f, 0.f);
         DCfilter.retainCoeffForBlock<VFXConfig::blockSize>();
     }
-    void initVoiceEffectPitch(float pitch)
+    void initVoiceEffectPitch(core::Pitch<FMFilter> pitch)
     {
         auto freqL = this->getFloatParam(fpFreqL) + pitch * keytrackOn;
         auto freqR = this->getFloatParam((this->getIntParam(ipStereo)) ? fpFreqR : fpFreqL) +
@@ -174,7 +174,7 @@ template <typename VFXConfig> struct FMFilter : core::VoiceEffectTemplateBase<VF
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<FMFilter> pitch)
     {
         bool stereo = this->getIntParam(ipStereo);
 
@@ -243,7 +243,7 @@ template <typename VFXConfig> struct FMFilter : core::VoiceEffectTemplateBase<VF
         }
     }
 
-    void processMonoToMono(const float *const datainL, float *dataoutL, float pitch)
+    void processMonoToMono(const float *const datainL, float *dataoutL, core::Pitch<FMFilter> pitch)
     {
         resLerp.set_target(std::clamp(this->getFloatParam(fpRes), 0.f, 1.f));
         float res alignas(16)[VFXConfig::blockSize];
@@ -302,7 +302,7 @@ template <typename VFXConfig> struct FMFilter : core::VoiceEffectTemplateBase<VF
     }
 
     void processMonoToStereo(const float *const datainL, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<FMFilter> pitch)
     {
         processStereo(datainL, datainL, dataoutL, dataoutR, pitch);
     }

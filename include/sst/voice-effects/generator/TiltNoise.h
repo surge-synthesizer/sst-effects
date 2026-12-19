@@ -129,7 +129,7 @@ struct TiltNoise : core::VoiceEffectTemplateBase<VFXConfig>,
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
 
     void processStereo(const float *const datainL, const float *const datainR, float *dataoutL,
-                       float *dataoutR, float pitch)
+                       float *dataoutR, core::Pitch<TiltNoise> pitch)
     {
         bool stereo = this->getIntParam(ipStereo);
 
@@ -171,7 +171,7 @@ struct TiltNoise : core::VoiceEffectTemplateBase<VFXConfig>,
         levelLerp.multiply_2_blocks(dataoutL, dataoutR);
     }
 
-    void processMonoToMono(const float *const datain, float *dataout, float pitch)
+    void processMonoToMono(const float *const datain, float *dataout, core::Pitch<TiltNoise> pitch)
     {
         float level = this->getFloatParam(fpLevel);
         level = level * level * level;
@@ -202,7 +202,7 @@ struct TiltNoise : core::VoiceEffectTemplateBase<VFXConfig>,
     }
 
     void processMonoToStereo(const float *const datainL, float *dataoutL, float *dataoutR,
-                             float pitch)
+                             core::Pitch<TiltNoise> pitch)
     {
         float level = this->getFloatParam(fpLevel);
         level = level * level * level;
