@@ -331,6 +331,7 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
                     .asFloat()
                     .withRange(-48, 96)
                     .withName(std::string("Cutoff Offset") + (stereo ? " L" : ""))
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName(std::string("Cutoff") + (stereo ? " L" : ""))
                     .withDefault(0)
                     .withSemitoneFormatting();
@@ -338,6 +339,7 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
             return pmd()
                 .asAudibleFrequency()
                 .withName(std::string("Cutoff") + (stereo ? " L" : ""))
+                .withFeature(pf::role(pf::Role::FREQUENCY))
                 .withDefault(0);
         case fpCutoffR:
             if (keytrackOn)
@@ -346,6 +348,7 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
                     .asFloat()
                     .withRange(-48, 96)
                     .withName(!stereo ? std::string() : "Cutoff Offset R")
+                    .withFeature(pf::role(pf::Role::FREQUENCY_SECONDARY))
                     .withShortName(!stereo ? std::string() : "Cutoff R")
                     .withDefault(0)
                     .withSemitoneFormatting();
@@ -353,11 +356,16 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
             return pmd()
                 .asAudibleFrequency()
                 .withName(!stereo ? std::string() : std::string("Cutoff R"))
+                .withFeature(pf::role(pf::Role::FREQUENCY_SECONDARY))
                 .withDefault(0);
         case fpResonance:
             if constexpr (Model == fmd::Comb)
                 defres = .95f;
-            return pmd().asPercent().withName("Resonance").withDefault(defres);
+            return pmd()
+                .asPercent()
+                .withName("Resonance")
+                .withFeature(pf::role(pf::Role::RESONANCE))
+                .withDefault(defres);
         case fpExtra:
             if constexpr (Model == fmd::CytomicSVF)
             {
@@ -392,7 +400,7 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
         switch (idx)
         {
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
         case ipPassband:
             if (opts.passbands.size() < 2)
                 return pmd().withLinearScaleFormatting("").withName("");

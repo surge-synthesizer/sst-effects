@@ -139,7 +139,8 @@ template <typename FXConfig> struct FloatyDelay : core::EffectTemplateBase<FXCon
             return pmd().asLfoRate(-3, 4).withName("Rate").temposyncable(false);
 
         case fld_warp_width:
-            return pmd().asPercent().withDefault(0.f).withName("Width");
+            return pmd().asPercent().withDefault(0.f).withName("Width").withFeature(
+                pf::role(pf::Role::WIDTH));
 
         case fld_pitch_warp_depth:
             return pmd().asPercent().withName("Pitch Depth");
@@ -151,7 +152,11 @@ template <typename FXConfig> struct FloatyDelay : core::EffectTemplateBase<FXCon
             return pmd().asAudibleFrequency().withDefault(-60).withName("Low Cut");
 
         case fld_mix:
-            return pmd().withName("Mix").asPercent().withDefault(0.3f);
+            return pmd()
+                .withName("Mix")
+                .withFeature(pf::role(pf::Role::MIX))
+                .asPercent()
+                .withDefault(0.3f);
         }
         return {};
     }

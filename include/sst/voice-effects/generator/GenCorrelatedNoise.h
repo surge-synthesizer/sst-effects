@@ -85,9 +85,14 @@ struct GenCorrelatedNoise
         switch (idx)
         {
         case FloatParams::fpColor:
-            return pmd().asPercentBipolar().withName("Color");
+            return pmd().asPercentBipolar().withName("Color").withFeature(
+                pf::role(pf::Role::COLOUR));
         case FloatParams::fpLevel:
-            return pmd().asCubicDecibelAttenuation().withDefault(0.5f).withName("Level");
+            return pmd()
+                .asCubicDecibelAttenuation()
+                .withDefault(0.5f)
+                .withName("Level")
+                .withFeature(pf::role(pf::Role::LEVEL));
         case FloatParams::fpStereoWidth:
             return this->getWidthParam().withName(!stereo ? std::string() : "Width");
         default:
@@ -99,7 +104,10 @@ struct GenCorrelatedNoise
 
     basic_blocks::params::ParamMetaData intParamAt(int idx) const
     {
-        return basic_blocks::params::ParamMetaData().asStereoSwitch().withDefault(false);
+        return basic_blocks::params::ParamMetaData()
+            .asStereoSwitch()
+            .withFeature(pf::stereoSwitch)
+            .withDefault(false);
     }
 
     void initVoiceEffect() {}

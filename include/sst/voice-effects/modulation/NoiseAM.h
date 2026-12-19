@@ -75,12 +75,14 @@ template <typename VFXConfig> struct NoiseAM : core::VoiceEffectTemplateBase<VFX
         case fpThreshold:
             return pmd().asPercent().withDefault(.75f).withName("Threshold");
         case fpDepth:
-            return pmd().asPercent().withDefault(.5f).withName("Depth");
+            return pmd().asPercent().withDefault(.5f).withName("Depth").withFeature(
+                pf::role(pf::Role::DEPTH));
         case fpTilt:
             return pmd()
                 .asDecibelNarrow()
                 .withRange(-6.f, 6.f)
                 .withName("Tilt")
+                .withFeature(pf::role(pf::Role::COLOUR))
                 .withCustomMinDisplay("Red")
                 .withCustomDefaultDisplay("White")
                 .withCustomMaxDisplay("Violet")
@@ -102,7 +104,7 @@ template <typename VFXConfig> struct NoiseAM : core::VoiceEffectTemplateBase<VFX
                 .withUnorderedMapFormatting({{false, "One"}, {true, "Two"}})
                 .withName("Mode");
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
         }
         return pmd().asInt().withName("error");
     }

@@ -89,16 +89,21 @@ template <typename VFXConfig> struct Chorus : core::VoiceEffectTemplateBase<VFXC
                 .withName("Base Delay")
                 .withShortName("Time");
         case fpFeedback:
-            return pmd().asPercent().withDefault(0.f).withName("Feedback");
+            return pmd()
+                .asPercent()
+                .withDefault(0.f)
+                .withName("Feedback")
+                .withFeature(pf::role(pf::Role::FEEDBACK));
         case fpRate:
-            return pmd().asLfoRate(-3, 4).withName("Rate");
+            return pmd().asLfoRate(-3, 4).withName("Rate").withFeature(pf::role(pf::Role::RATE));
         case fpDepth:
             return pmd()
                 .asFloat()
                 .withRange(0.f, 1.f)
                 .withDefault(.25f)
                 .withLinearScaleFormatting("%", 100.f)
-                .withName("Depth");
+                .withName("Depth")
+                .withFeature(pf::role(pf::Role::DEPTH));
         }
         return pmd().withName("Error");
     }
@@ -109,7 +114,7 @@ template <typename VFXConfig> struct Chorus : core::VoiceEffectTemplateBase<VFXC
         switch (idx)
         {
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
         case ipShape:
             return pmd()
                 .asInt()

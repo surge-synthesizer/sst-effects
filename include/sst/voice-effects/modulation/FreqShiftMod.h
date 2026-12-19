@@ -78,6 +78,7 @@ template <typename VFXConfig> struct FreqShiftMod : core::VoiceEffectTemplateBas
                 return pmd()
                     .asFloat()
                     .withName("Coarse Offset")
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName("Coarse")
                     .withRange(-48.f, 48.f)
                     .withDefault(0)
@@ -86,11 +87,16 @@ template <typename VFXConfig> struct FreqShiftMod : core::VoiceEffectTemplateBas
             return pmd()
                 .asFloat()
                 .withName("Coarse")
+                .withFeature(pf::role(pf::Role::FREQUENCY))
                 .withLinearScaleFormatting("hz")
                 .withRange(-1000, 1000)
                 .withDefault(0);
         case FreqShiftModFloatParams::feedback:
-            return pmd().asPercentBipolar().withName("Feedback").withDefault(0);
+            return pmd()
+                .asPercentBipolar()
+                .withName("Feedback")
+                .withFeature(pf::role(pf::Role::FEEDBACK))
+                .withDefault(0);
         default:
             break;
         }
@@ -101,7 +107,7 @@ template <typename VFXConfig> struct FreqShiftMod : core::VoiceEffectTemplateBas
     basic_blocks::params::ParamMetaData intParamAt(int idx) const
     {
         using pmd = basic_blocks::params::ParamMetaData;
-        return pmd().asStereoSwitch().withDefault(false);
+        return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
     }
 
     void initVoiceEffect()

@@ -78,6 +78,7 @@ template <typename VFXConfig> struct TreeMonster : core::VoiceEffectTemplateBase
                 .asFloat()
                 .withRange(-60.f, 60.f)
                 .withName("Pitch")
+                .withFeature(pf::role(pf::Role::PITCH))
                 .withDefault(0.f)
                 .withFeature(pmd::Features::ALLOW_TUNING_FRACTION_TYPEINS)
                 .withLinearScaleFormatting("keys");

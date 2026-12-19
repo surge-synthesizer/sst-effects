@@ -190,7 +190,11 @@ template <typename FXConfig> struct Reverb2 : core::EffectTemplateBase<FXConfig>
             return pmd().asPercent().withName("LF Damping").withDefault(0.2f);
 
         case rev2_mix:
-            return pmd().asPercent().withName("Mix").withDefault(0.33f);
+            return pmd()
+                .asPercent()
+                .withName("Mix")
+                .withFeature(pf::role(pf::Role::MIX))
+                .withDefault(0.33f);
 
         case rev2_width:
             return this->getWidthParam();

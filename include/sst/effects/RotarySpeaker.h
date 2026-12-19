@@ -124,7 +124,8 @@ template <typename FXConfig> struct RotarySpeaker : core::EffectTemplateBase<FXC
         case rot_width:
             return this->getWidthParam();
         case rot_mix:
-            return result.asPercent().withDefault(0.33f).withName("Mix");
+            return result.asPercent().withDefault(0.33f).withName("Mix").withFeature(
+                pf::role(pf::Role::MIX));
         case rot_num_params:
             return result.withName("Unknown " + std::to_string(idx));
         }

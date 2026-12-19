@@ -74,12 +74,17 @@ struct TiltNoise : core::VoiceEffectTemplateBase<VFXConfig>,
         switch (idx)
         {
         case fpLevel:
-            return pmd().asCubicDecibelAttenuation().withDefault(0.5f).withName("Level");
+            return pmd()
+                .asCubicDecibelAttenuation()
+                .withDefault(0.5f)
+                .withName("Level")
+                .withFeature(pf::role(pf::Role::LEVEL));
         case fpTilt:
             return pmd()
                 .asDecibelNarrow()
                 .withRange(-6.f, 6.f)
                 .withName("Tilt")
+                .withFeature(pf::role(pf::Role::COLOUR))
                 .withCustomMinDisplay("Red")
                 .withCustomDefaultDisplay("White")
                 .withCustomMaxDisplay("Violet")
@@ -99,10 +104,10 @@ struct TiltNoise : core::VoiceEffectTemplateBase<VFXConfig>,
         switch (idx)
         {
         case ipStereo:
-            return pmd().asStereoSwitch().withDefault(false);
+            return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
         }
 
-        return pmd().asStereoSwitch().withDefault(true);
+        return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(true);
     }
 
     void initVoiceEffect()

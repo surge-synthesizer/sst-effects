@@ -99,7 +99,11 @@ template <typename VFXConfig> struct ShortDelay : core::VoiceEffectTemplateBase<
                 .withName(!stereo ? std::string() : "Time R");
 
         case fpFeedback:
-            return pmd().asPercent().withDefault(0.f).withName("Feedback");
+            return pmd()
+                .asPercent()
+                .withDefault(0.f)
+                .withName("Feedback")
+                .withFeature(pf::role(pf::Role::FEEDBACK));
         case fpCrossFeed:
             return pmd()
                 .asPercent()
@@ -118,7 +122,7 @@ template <typename VFXConfig> struct ShortDelay : core::VoiceEffectTemplateBase<
     basic_blocks::params::ParamMetaData intParamAt(int idx) const
     {
         using pmd = basic_blocks::params::ParamMetaData;
-        return pmd().asStereoSwitch().withDefault(false);
+        return pmd().asStereoSwitch().withFeature(pf::stereoSwitch).withDefault(false);
     }
 
     size_t lineSize() const

@@ -60,11 +60,16 @@ template <typename VFXConfig> struct RingMod : core::VoiceEffectTemplateBase<VFX
                     .asFloat()
                     .withRange(-48, 48)
                     .withName("Frequency Offset")
+                    .withFeature(pf::role(pf::Role::FREQUENCY))
                     .withShortName("Frequency")
                     .withDefault(0)
                     .withSemitoneFormatting();
             }
-            return pmd().asAudibleFrequency().withName("Frequency").withDefault(0);
+            return pmd()
+                .asAudibleFrequency()
+                .withName("Frequency")
+                .withFeature(pf::role(pf::Role::FREQUENCY))
+                .withDefault(0);
 
         default:
             break;

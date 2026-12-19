@@ -898,7 +898,10 @@ template <typename FXConfig> struct Bonsai : core::EffectTemplateBase<FXConfig>
         case b_gain_out:
             return result.withName("Gain").asDecibelNarrow().withDefault(0.f);
         case b_mix:
-            return result.withName("Mix").asPercent().withDefault(1.f);
+            return result.withName("Mix")
+                .withFeature(pf::role(pf::Role::MIX))
+                .asPercent()
+                .withDefault(1.f);
         case b_num_params:
             throw std::logic_error("getParam called with num_params");
         }

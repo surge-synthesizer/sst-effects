@@ -22,6 +22,7 @@
 #define INCLUDE_SST_EFFECTS_SHARED_WIDTHPROVIDER_H
 
 #include "sst/basic-blocks/dsp/MidSide.h"
+#include "sst/effects-shared/ParamFeatures.h"
 
 namespace sst::effects_shared
 {
@@ -44,7 +45,8 @@ template <typename T, size_t blockSize, bool useGetFloatValue = false> struct Wi
 
     basic_blocks::params::ParamMetaData getWidthParam() const
     {
-        auto res = basic_blocks::params::ParamMetaData().withName("Width");
+        auto res = basic_blocks::params::ParamMetaData().withName("Width").withFeature(
+            param_features::role(param_features::Role::WIDTH));
         if constexpr (!T::useLinearWidth())
             return res.asDecibelNarrow().withDefault(0.f);
         else

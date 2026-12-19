@@ -151,7 +151,10 @@ template <typename FXConfig> struct Flanger : core::EffectTemplateBase<FXConfig>
         case fl_width:
             return this->getWidthParam();
         case fl_mix:
-            return result.withName("Mix").asPercentBipolar().withDefault(0.8f);
+            return result.withName("Mix")
+                .withFeature(pf::role(pf::Role::MIX))
+                .asPercentBipolar()
+                .withDefault(0.8f);
         case fl_num_params:
             throw std::logic_error("getParam called with num_params");
         }
