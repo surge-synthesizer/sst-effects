@@ -19,7 +19,8 @@
  */
 
 #include <set>
-#include <cstring>
+#include <cmath>
+#include <limits>
 #include <tuple>
 #include <vector>
 #include "catch2.hpp"
@@ -219,10 +220,20 @@ template <typename T> struct VTester
         return res;
     }
 
-    static bool sameBits(const std::vector<float> &a, const std::vector<float> &b)
+    // not bitwise: x86 -march=native vectorizes by buffer alignment, which moves the last ulp
+    static constexpr float pitchTolerance{1e-4f};
+    static float maxDiff(const std::vector<float> &a, const std::vector<float> &b)
     {
-        return a.size() == b.size() &&
-               std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) == 0;
+        if (a.size() != b.size())
+            return std::numeric_limits<float>::infinity();
+        float res{0.f};
+        for (size_t i = 0; i < a.size(); ++i)
+        {
+            auto d = std::fabs(a[i] - b[i]);
+            if (!(d <= res))
+                res = std::isnan(d) ? std::numeric_limits<float>::infinity() : d;
+        }
+        return res;
     }
 
     template <typename Tup> static void checkPitchFollowsKeytrack(const Tup &args)
@@ -242,15 +253,16 @@ template <typename T> struct VTester
             if constexpr (pitchSilentWithoutKeytrack<T>)
             {
                 auto mid = render(args, v, false, 0.f);
-                CHECK(sameBits(mid, render(args, v, false, 24.f)));
-                CHECK(sameBits(mid, render(args, v, false, -24.f)));
+                CHECK(maxDiff(mid, render(args, v, false, 24.f)) < pitchTolerance);
+                CHECK(maxDiff(mid, render(args, v, false, -24.f)) < pitchTolerance);
             }
 
             if constexpr (kt)
             {
                 auto kmid = render(args, v, true, 0.f);
-                anyDiffers = anyDiffers || !sameBits(kmid, render(args, v, true, 24.f)) ||
-                             !sameBits(kmid, render(args, v, true, -24.f));
+                anyDiffers = anyDiffers ||
+                             maxDiff(kmid, render(args, v, true, 24.f)) > pitchTolerance ||
+                             maxDiff(kmid, render(args, v, true, -24.f)) > pitchTolerance;
             }
         }
         if constexpr (kt)
