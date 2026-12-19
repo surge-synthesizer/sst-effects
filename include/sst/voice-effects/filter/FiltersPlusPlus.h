@@ -70,6 +70,9 @@ template <filtersplusplus::FilterModel Model> struct FilterModelConfiguration
         sst::filters::detail::BasicTuningProvider btp;
         [[maybe_unused]] auto one = btp.twoToThe(0);
         (void)get();
+        // the 24 dB svf switches to the cascade model on the audio thread
+        if constexpr (Model == fmd::CytomicSVF)
+            (void)filtersplusplus::potentialValuesFor<fpb>(fmd::CytomicCascade);
     }
 
   private:
@@ -118,6 +121,9 @@ template <filtersplusplus::FilterModel Model> struct FilterModelConfiguration
         }
         if constexpr (Model == fmd::CytomicSVF)
         {
+            // 24 dB runs the clean cascade; see configFilter
+            c.slopes.emplace_back(fsl::Slope_12dB);
+            c.slopes.emplace_back(fsl::Slope_24dB);
             c.extraName = "Gain";
         }
         if constexpr (Model == fmd::CytomicCascade)
@@ -510,7 +516,12 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
 
     void setupFilter()
     {
-        filter.setModelConfiguration(configFilter());
+        auto cfg = configFilter();
+        if constexpr (Model == fmd::CytomicSVF)
+        {
+            filter.setFilterModel(cfg.dt == fdr::Clean ? fmd::CytomicCascade : fmd::CytomicSVF);
+        }
+        filter.setModelConfiguration(cfg);
         if (!filter.prepareInstance())
         {
             std::cout << "something's wrong" << std::endl;
@@ -744,6 +755,28 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
     }
 
     bool checkParameterConsistency() const { return true; }
+
+    // iparam holds the new values; the svf drops to 12 dB on passbands with no 24 dB form
+    void updateIntParamsOnIntParamChange(size_t intIndex, int oldValue, int *const iparam)
+    {
+        if constexpr (Model == fmd::CytomicSVF)
+        {
+            if (intIndex != ipPassband)
+                return;
+            const auto &pbs = config().passbands;
+            auto pid = std::clamp(iparam[ipPassband], 0, (int)pbs.size() - 1);
+            if (!hasClean24(pbs[pid]))
+                iparam[ipSlope] = 0;
+        }
+    }
+
+    // shelves and bell have no 24 dB form
+    static bool hasClean24(fpb pb)
+    {
+        return pb == fpb::LP || pb == fpb::HP || pb == fpb::BP || pb == fpb::Notch ||
+               pb == fpb::Peak || pb == fpb::Allpass;
+    }
+
     size_t silentSamplesLength() const { return 10; }
 
   protected:
@@ -813,6 +846,17 @@ struct FiltersPlusPlus : core::VoiceEffectTemplateBase<VFXConfig>
             {
                 if (cfg.pt != fpb::LP)
                     cfg.mt = fsm::UNSUPPORTED;
+            }
+            if constexpr (Model == fpp::FilterModel::CytomicSVF)
+            {
+                if (cfg.st == fsl::Slope_24dB && hasClean24(cfg.pt))
+                {
+                    cfg.dt = fdr::Clean;
+                }
+                else
+                {
+                    cfg.st = fsl::UNSUPPORTED;
+                }
             }
 
             return cfg;
