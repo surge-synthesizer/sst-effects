@@ -108,30 +108,14 @@ template <typename VFXConfig> struct EqGraphic6Band : core::VoiceEffectTemplateB
 
     void calc_coeffs()
     {
-        using md = sst::filters::CytomicSVF::Mode;
-        md mode;
-
         for (int i = 0; i < nBands; ++i)
         {
             if (mLastParam[i] != this->getFloatParam(i))
             {
                 mLastParam[i] = this->getFloatParam(i);
 
-                if (i == 0)
-                {
-                    mode = md::LowShelf;
-                }
-                else if (i == nBands - 1)
-                {
-                    mode = md::HighShelf;
-                }
-                else
-                {
-                    mode = md::Bell;
-                }
-
                 mParametric[i].template setCoeffForBlock<VFXConfig::blockSize>(
-                    mode, bands[i], resonance, this->getSampleRateInv(),
+                    bandMode(i), bands[i], resonance, this->getSampleRateInv(),
                     this->dbToLinear(this->getFloatParam(i) / 2));
             }
             else
@@ -141,36 +125,32 @@ template <typename VFXConfig> struct EqGraphic6Band : core::VoiceEffectTemplateB
         }
     }
 
-    float getFrequencyGraph(float f)
+    static constexpr sst::filters::CytomicSVF::Mode bandMode(int i)
     {
         using md = sst::filters::CytomicSVF::Mode;
-        md mode;
+        if (i == 0)
+            return md::LowShelf;
+        if (i == nBands - 1)
+            return md::HighShelf;
+        return md::Bell;
+    }
 
+    float getFrequencyGraph(float f)
+    {
         auto res = 1.f;
-
         for (int i = 0; i < nBands; ++i)
-        {
-            if (i == 0)
-            {
-                mode = md::LowShelf;
-            }
-            else if (i == nBands - 1)
-            {
-                mode = md::HighShelf;
-            }
-            else
-            {
-                mode = md::Bell;
-            }
-
-            res *= sst::filters::CytomicSVFGainAt(mode, bands[i], resonance,
-                                                  this->dbToLinear(this->getFloatParam(i) / 2),
-                                                  f * this->getSampleRate());
-        }
+            res *= getBandFrequencyGraph(i, f);
         return res;
     }
 
-    float getBandFrequencyGraph(int band, float f) { return getFrequencyGraph(f); }
+    float getBandFrequencyGraph(int band, float f)
+    {
+        if (band < 0 || band >= nBands)
+            return 1.f;
+        return sst::filters::CytomicSVFGainAt(bandMode(band), bands[band], resonance,
+                                              this->dbToLinear(this->getFloatParam(band) / 2),
+                                              f * this->getSampleRate());
+    }
 
   protected:
     std::array<float, nBands> mLastParam{};
