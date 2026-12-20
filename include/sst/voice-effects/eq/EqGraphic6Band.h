@@ -78,13 +78,17 @@ template <typename VFXConfig> struct EqGraphic6Band : core::VoiceEffectTemplateB
                        float *dataoutR, core::Pitch<EqGraphic6Band> pitch)
     {
         calc_coeffs();
-        sst::basic_blocks::mechanics::copy_from_to<VFXConfig::blockSize>(datainL, dataoutL);
-        sst::basic_blocks::mechanics::copy_from_to<VFXConfig::blockSize>(datainR, dataoutR);
 
-        for (int i = 0; i < nBands; ++i)
+        // sample outer so the value stays in a register through every band
+        for (int s = 0; s < VFXConfig::blockSize; ++s)
         {
-            mParametric[i].template processBlock<VFXConfig::blockSize>(dataoutL, dataoutR, dataoutL,
-                                                                       dataoutR);
+            auto v = SIMD_MM(set_ps)(0, 0, datainR[s], datainL[s]);
+            for (auto &p : mParametric)
+                v = p.processBlockStepSSE(v);
+            float r alignas(16)[4];
+            SIMD_MM(store_ps)(r, v);
+            dataoutL[s] = r[0];
+            dataoutR[s] = r[1];
         }
     }
 
@@ -92,11 +96,13 @@ template <typename VFXConfig> struct EqGraphic6Band : core::VoiceEffectTemplateB
                            core::Pitch<EqGraphic6Band> pitch)
     {
         calc_coeffs();
-        sst::basic_blocks::mechanics::copy_from_to<VFXConfig::blockSize>(datainL, dataoutL);
 
-        for (int i = 0; i < nBands; ++i)
+        for (int s = 0; s < VFXConfig::blockSize; ++s)
         {
-            mParametric[i].template processBlock<VFXConfig::blockSize>(dataoutL, dataoutL);
+            auto v = SIMD_MM(set_ps)(0, 0, 0, datainL[s]);
+            for (auto &p : mParametric)
+                v = p.processBlockStepSSE(v);
+            dataoutL[s] = SIMD_MM(cvtss_f32)(v);
         }
     }
 
