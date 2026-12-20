@@ -105,26 +105,34 @@ struct EqNBandParametric : core::VoiceEffectTemplateBase<VFXConfig>
                        float *dataoutR, core::Pitch<EqNBandParametric> pitch)
     {
         calc_coeffs();
-        auto *inL = datainL;
-        auto *inR = datainR;
-        for (int i = 0; i < NBands; ++i)
+
+        // sample outer; band outer reloads coefficients after every aliased store
+        for (int s = 0; s < VFXConfig::blockSize; ++s)
         {
-            mParametric[i].process_block_to(inL, inR, dataoutL, dataoutR);
-            inL = dataoutL;
-            inR = dataoutR;
+            float l = datainL[s], r = datainR[s];
+            for (auto &p : mParametric)
+                p.process_sample(l, r, l, r);
+            dataoutL[s] = l;
+            dataoutR[s] = r;
         }
+        for (auto &p : mParametric)
+            p.flush_denormals();
     }
 
     void processMonoToMono(const float *const datainL, float *dataoutL,
                            core::Pitch<EqNBandParametric> pitch)
     {
         calc_coeffs();
-        auto *inL = datainL;
-        for (int i = 0; i < NBands; ++i)
+
+        for (int s = 0; s < VFXConfig::blockSize; ++s)
         {
-            mParametric[i].process_block_to(inL, dataoutL);
-            inL = dataoutL;
+            float l = datainL[s];
+            for (auto &p : mParametric)
+                l = p.process_sample(l);
+            dataoutL[s] = l;
         }
+        for (auto &p : mParametric)
+            p.flush_denormals();
     }
 
     float calc_GB(float x) { return this->dbToLinear(x * .5f); }
