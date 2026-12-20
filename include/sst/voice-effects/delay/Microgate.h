@@ -52,7 +52,7 @@ template <typename VFXConfig> struct MicroGate : core::VoiceEffectTemplateBase<V
         fpThruLevel
     };
 
-    MicroGate(SincTable &st) : sSincTable(st), core::VoiceEffectTemplateBase<VFXConfig>() {}
+    MicroGate(SincTable &st) : core::VoiceEffectTemplateBase<VFXConfig>(), sSincTable(st) {}
 
     ~MicroGate()
     {

@@ -43,11 +43,10 @@ template <typename VFXConfig> struct LiftedReverb2 : core::VoiceEffectTemplateBa
         sst::effects::reverb2::Reverb2<FXConfigFromVFXConfig<LiftedReverb2<VFXConfig>>>;
     LiftHelper<LiftedReverb2, reverb2_t> helper;
 
-    LiftedReverb2() : helper(this), core::VoiceEffectTemplateBase<VFXConfig>() {}
+    LiftedReverb2() : core::VoiceEffectTemplateBase<VFXConfig>(), helper(this) {}
 
     basic_blocks::params::ParamMetaData paramAt(int idx)
     {
-        using pmd = basic_blocks::params::ParamMetaData;
         helper.guaranteeBusFX();
         return helper.busFX->paramAt(idx);
     }

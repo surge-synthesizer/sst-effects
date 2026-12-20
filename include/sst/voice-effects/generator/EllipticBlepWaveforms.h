@@ -75,7 +75,6 @@ struct EllipticBlepWaveforms : core::VoiceEffectTemplateBase<VFXConfig>
     {
         using pmd = basic_blocks::params::ParamMetaData;
 
-        auto ot = this->getIntParam(0);
         switch (idx)
         {
         case fpOffset:

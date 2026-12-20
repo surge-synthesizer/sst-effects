@@ -42,11 +42,10 @@ template <typename VFXConfig> struct LiftedDelay : core::VoiceEffectTemplateBase
     using delay_t = sst::effects::delay::Delay<FXConfigFromVFXConfig<LiftedDelay<VFXConfig>>>;
     LiftHelper<LiftedDelay, delay_t> helper;
 
-    LiftedDelay() : helper(this), core::VoiceEffectTemplateBase<VFXConfig>() {}
+    LiftedDelay() : core::VoiceEffectTemplateBase<VFXConfig>(), helper(this) {}
 
     basic_blocks::params::ParamMetaData paramAt(int idx)
     {
-        using pmd = basic_blocks::params::ParamMetaData;
         helper.guaranteeBusFX();
         return helper.busFX->paramAt(idx);
     }

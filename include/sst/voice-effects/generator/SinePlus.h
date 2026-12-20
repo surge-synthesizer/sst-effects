@@ -175,7 +175,6 @@ struct SinePlus : core::VoiceEffectTemplateBase<VFXConfig>
     void initVoiceEffectParams() { this->initToParamMetadataDefault(this); }
     void initVoiceEffectPitch(core::Pitch<SinePlus> pitch)
     {
-        auto freq = this->getFloatParam(fpBaseFrequency) + pitch * keytrackOn;
         if (this->getIntParam(ipQuantA))
         {
             pitchLagA.snapTo(std::round(this->getFloatParam(fpOffsetA)));

@@ -106,7 +106,6 @@ void Nimbus<FXConfig>::processBlock(float *__restrict dataL, float *__restrict d
         surgeSR_to_euroSR->push(dataL[i], dataR[i]);
     }
 
-    float srgToEur[2][FXConfig::blockSize << 3];
     auto outputFramesGen = surgeSR_to_euroSR->populateNext(resample_into[0], resample_into[1],
                                                            FXConfig::blockSize << 3);
 
