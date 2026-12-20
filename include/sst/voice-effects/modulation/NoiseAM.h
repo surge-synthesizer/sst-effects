@@ -59,7 +59,7 @@ template <typename VFXConfig> struct NoiseAM : core::VoiceEffectTemplateBase<VFX
     };
 
     NoiseAM(basic_blocks::dsp::RNG &extrng)
-        : core::VoiceEffectTemplateBase<VFXConfig>(), FiltersL(*this), FiltersR(*this), rng(extrng)
+        : core::VoiceEffectTemplateBase<VFXConfig>(), rng(extrng), FiltersL(*this), FiltersR(*this)
     {
     }
 
@@ -68,7 +68,6 @@ template <typename VFXConfig> struct NoiseAM : core::VoiceEffectTemplateBase<VFX
     basic_blocks::params::ParamMetaData paramAt(int idx) const
     {
         using pmd = basic_blocks::params::ParamMetaData;
-        bool mode = this->getIntParam(ipMode);
 
         switch (idx)
         {

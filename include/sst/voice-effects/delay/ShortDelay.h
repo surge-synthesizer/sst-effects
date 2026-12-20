@@ -64,7 +64,7 @@ template <typename VFXConfig> struct ShortDelay : core::VoiceEffectTemplateBase<
     };
 
     ShortDelay(const SincTable &st)
-        : sSincTable(st), core::VoiceEffectTemplateBase<VFXConfig>(), lp(this), hp(this)
+        : core::VoiceEffectTemplateBase<VFXConfig>(), sSincTable(st), lp(this), hp(this)
     {
         std::fill(mLastParam.begin(), mLastParam.end(), -188888.f);
     }

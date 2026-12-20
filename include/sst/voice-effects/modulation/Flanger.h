@@ -75,7 +75,7 @@ template <typename VFXConfig> struct VoiceFlanger : core::VoiceEffectTemplateBas
     SineTable &sT;
 
     VoiceFlanger(SineTable &sineTable, basic_blocks::dsp::RNG &extrng)
-        : core::VoiceEffectTemplateBase<VFXConfig>(), sT(sineTable), quadHelper(&sT), rng(extrng)
+        : core::VoiceEffectTemplateBase<VFXConfig>(), rng(extrng), sT(sineTable), quadHelper(&sT)
     {
     }
     ~VoiceFlanger() { modLines.returnAll(this); }

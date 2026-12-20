@@ -69,7 +69,7 @@ template <typename VFXConfig> struct StringResonator : core::VoiceEffectTemplate
     };
 
     StringResonator(const SincTable &st)
-        : sSincTable(st), core::VoiceEffectTemplateBase<VFXConfig>(), lp(this), hp(this)
+        : core::VoiceEffectTemplateBase<VFXConfig>(), sSincTable(st), lp(this), hp(this)
     {
         std::fill(mLastParam.begin(), mLastParam.end(), -188888.f);
     }
@@ -557,7 +557,7 @@ template <typename VFXConfig> struct StringResonator : core::VoiceEffectTemplate
     {
         // This is the surge corrected tuning tone control
         pitch += 69;
-        float clo = 10, cmidhi = 60, cmid = 100, chi = -70;
+        float cmidhi = 60, cmid = 100, chi = -70;
         float hpCutoff = chi;
         float lpCutoff = cmid;
         // If you change this you also need to recallibrate the tuning corrections!

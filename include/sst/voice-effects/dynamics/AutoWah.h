@@ -206,7 +206,6 @@ template <typename VFXConfig> struct AutoWah : core::VoiceEffectTemplateBase<VFX
             DCfilter.template retainCoeffForBlock<VFXConfig::blockSize>();
         }
 
-        auto depth = this->getFloatParam(fpDepth);
         auto modFreq = 0.f;
         for (int i = 0; i < VFXConfig::blockSize; i++)
         {

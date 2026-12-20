@@ -51,7 +51,7 @@ template <typename VFXConfig> struct Widener : core::VoiceEffectTemplateBase<VFX
 
     const SincTable &sSincTable;
 
-    Widener(const SincTable &st) : sSincTable(st), core::VoiceEffectTemplateBase<VFXConfig>()
+    Widener(const SincTable &st) : core::VoiceEffectTemplateBase<VFXConfig>(), sSincTable(st)
     {
         std::fill(mLastParam.begin(), mLastParam.end(), -188888.f);
     }

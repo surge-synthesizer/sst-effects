@@ -60,7 +60,7 @@ struct TiltNoise : core::VoiceEffectTemplateBase<VFXConfig>,
     };
 
     TiltNoise(basic_blocks::dsp::RNG &extrng)
-        : core::VoiceEffectTemplateBase<VFXConfig>(), FiltersL(*this), FiltersR(*this), rng(extrng)
+        : core::VoiceEffectTemplateBase<VFXConfig>(), rng(extrng), FiltersL(*this), FiltersR(*this)
     {
     }
 

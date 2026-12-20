@@ -149,10 +149,10 @@ template <template <int N> typename lineType> struct DelayLineSupport
         {
             if (i != N)
             {
-                dispatch(i, [this, mp, i](auto NV) {
-                    if (hasLinePointer<NV>())
+                dispatch(i, [this, mp](auto NV) {
+                    if (this->template hasLinePointer<NV>())
                     {
-                        returnLines<NV>(mp);
+                        this->template returnLines<NV>(mp);
                     }
                 });
             }
@@ -163,10 +163,10 @@ template <template <int N> typename lineType> struct DelayLineSupport
     {
         for (int i = shortestN; i <= longestN; ++i)
         {
-            dispatch(i, [this, mp, i](auto NV) {
-                if (hasLinePointer<NV>())
+            dispatch(i, [this, mp](auto NV) {
+                if (this->template hasLinePointer<NV>())
                 {
-                    returnLines<NV>(mp);
+                    this->template returnLines<NV>(mp);
                 }
             });
         }
@@ -175,23 +175,23 @@ template <template <int N> typename lineType> struct DelayLineSupport
     void reservePrepareAndClear(size_t Nrt, auto *mp, const SincTable &sSincTable)
     {
         dispatch(Nrt, [this, mp, &sSincTable](auto N) {
-            if (!hasLinePointer<N>())
+            if (!this->template hasLinePointer<N>())
             {
-                preReserveLines<N>(mp);
-                prepareLine<N>(mp, sSincTable);
+                this->template preReserveLines<N>(mp);
+                this->template prepareLine<N>(mp, sSincTable);
             }
-            clearLine<N>();
+            this->template clearLine<N>();
         });
     }
     void reservePrepareAndClear(size_t Nrt, auto *mp)
     {
         dispatch(Nrt, [this, mp](auto N) {
-            if (!hasLinePointer<N>())
+            if (!this->template hasLinePointer<N>())
             {
-                preReserveLines<N>(mp);
-                prepareLine<N>(mp);
+                this->template preReserveLines<N>(mp);
+                this->template prepareLine<N>(mp);
             }
-            clearLine<N>();
+            this->template clearLine<N>();
         });
     }
 

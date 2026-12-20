@@ -75,7 +75,7 @@ template <typename VFXConfig> struct FourVoiceResonator : core::VoiceEffectTempl
     SineTable &sT;
 
     FourVoiceResonator(SineTable &sineTable, basic_blocks::dsp::RNG &extrng)
-        : core::VoiceEffectTemplateBase<VFXConfig>(), sT(sineTable), panHelper(&sT), rng(extrng)
+        : core::VoiceEffectTemplateBase<VFXConfig>(), rng(extrng), sT(sineTable), panHelper(&sT)
     {
     }
     ~FourVoiceResonator() { voices.returnAll(this); }
