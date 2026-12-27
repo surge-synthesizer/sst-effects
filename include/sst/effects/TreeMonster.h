@@ -26,6 +26,7 @@
 #include <utility>
 
 #include "EffectCore.h"
+#include "TailEstimate.h"
 #include "sst/basic-blocks/params/ParamMetadata.h"
 
 #include "sst/basic-blocks/dsp/Lag.h"
@@ -68,7 +69,12 @@ struct TreeMonster
     // need this for the sifnae check which doesn't see through the CRTP
     void initialize() { parent_t::initialize(); }
     void suspendProcessing() { this->initialize(); }
-    int getRingoutDecay() const { return 1000; }
+    int getRingoutDecay() const
+    {
+        // the envelope follower releases 40 dB in 500 ms
+        auto t = tail::serial(0.5 * tail::floorDb / 40.0, tail::shortFixed());
+        return tail::toBlocks(t, this->sampleRate(), FXConfig::blockSize);
+    }
     void onSampleRateChanged() { this->initialize(); }
 
     void processBlock(float *__restrict L, float *__restrict R)
