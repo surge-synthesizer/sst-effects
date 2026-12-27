@@ -198,7 +198,7 @@ template <typename FXConfig> struct Phaser : core::EffectTemplateBase<FXConfig>
             modLFO.processStartOfBlock(mwave, rate, depth, 0.f, stereo);
         }
 
-        auto lfoVals = modLFO.valueStereo();
+        auto lfoVals = modLFO.valueStereo180();
 
         // if stages is set to 1 to indicate we are in legacy mode, use legacy freqs and spans
         if (n_stages < 2)
@@ -391,7 +391,7 @@ fxdata->p[ph_mod_rate].deactivated = false;
     sst::basic_blocks::modulators::FXModControl<FXConfig::blockSize> modLFO;
 
   public:
-    static constexpr int16_t streamingVersion{2};
+    static constexpr int16_t streamingVersion{3};
     static void remapParametersForStreamingVersion(int16_t streamedFrom, float *const param)
     {
         assert(streamedFrom <= streamingVersion);
@@ -410,6 +410,11 @@ fxdata->p[ph_mod_rate].deactivated = false;
                 // square was 5, is now 4
                 param[ph_mod_wave] -= 1;
             }
+        }
+        // 2->3 stereo spreads twice as wide, as it did in 1. Random waves (5 and 6) are unaffected
+        if (streamedFrom == 2 && param[ph_mod_wave] < 5)
+        {
+            param[ph_stereo] *= 0.5f;
         }
     }
 };
